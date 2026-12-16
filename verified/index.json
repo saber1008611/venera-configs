@@ -1,0 +1,258 @@
+[
+  {
+    "name": "百合会",
+    "fileName": "baihehui.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/baihehui.js",
+    "key": "baihehui",
+    "version": "1.0.0",
+    "description": "无代理直连实测可用（2026-12-16）"
+  },
+  {
+    "name": "comick",
+    "fileName": "comick.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/comick.js",
+    "key": "comick",
+    "version": "1.2.0",
+    "description": "无代理直连实测可用（2026-12-16）"
+  },
+  {
+    "name": "动漫屋",
+    "fileName": "dm5.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/dm5.js",
+    "key": "dm5",
+    "version": "7.0.3",
+    "description": "无代理直连实测可用（2026-12-16）"
+  },
+  {
+    "name": "咚漫",
+    "fileName": "dongmanmanhua.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/dongmanmanhua.js",
+    "key": "dongmanmanhua",
+    "version": "1.0.6",
+    "description": "无代理直连实测可用（2026-12-16）"
+  },
+  {
+    "name": "动漫啦",
+    "fileName": "dongman_la_fixed_v101.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/dongman_la_fixed_v101.js",
+    "key": "dongman_la",
+    "version": "1.0.5",
+    "description": "无代理直连实测可用（2026-12-16）"
+  },
+  {
+    "name": "飞翔漫画",
+    "fileName": "ffppt.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/ffppt.js",
+    "key": "ffppt",
+    "version": "1.0.8",
+    "description": "无代理直连实测可用（2026-12-16）"
+  },
+  {
+    "name": "瓜子漫画",
+    "fileName": "guazi_manhua_v1.1.0.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/guazi_manhua_v1.1.0.js",
+    "key": "guazimanhua",
+    "version": "1.0.4",
+    "description": "无代理直连实测可用（2026-12-16）"
+  },
+  {
+    "name": "嬉皮漫畫",
+    "fileName": "hipmh.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/hipmh.js",
+    "key": "hipmh",
+    "version": "1.0.1",
+    "description": "无代理直连实测可用（2026-12-16）"
+  },
+  {
+    "name": "漫画人",
+    "fileName": "manhuaren.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/manhuaren.js",
+    "key": "manhuaren",
+    "version": "1.0.1",
+    "description": "无代理直连实测可用（2026-12-16）"
+  },
+  {
+    "name": "香蕉漫画",
+    "fileName": "manhuauo_fixed_v2.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/manhuauo_fixed_v2.js",
+    "key": "manhuauo_banana_v2",
+    "version": "1.0.3",
+    "description": "无代理直连实测可用（2026-12-16）"
+  },
+  {
+    "name": "4399漫画网",
+    "fileName": "mh4399.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/mh4399.js",
+    "key": "mh4399",
+    "version": "1.0.3",
+    "description": "无代理直连实测可用（2026-12-16）"
+  },
+  {
+    "name": "MOJOIN",
+    "fileName": "mojoin_fixed_v107.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/mojoin_fixed_v107.js",
+    "key": "mojoin_v2",
+    "version": "1.0.7",
+    "description": "无代理直连实测可用（2026-12-16）"
+  },
+  {
+    "name": "Rawkuma",
+    "fileName": "rawkuma.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/rawkuma.js",
+    "key": "rawkuma",
+    "version": "1.1.0",
+    "description": "无代理直连实测可用（2026-12-16）"
+  },
+  {
+    "name": "如漫画",
+    "fileName": "rumanhua_fixed_v16.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/rumanhua_fixed_v16.js",
+    "key": "rumanhua_fixed_v15",
+    "version": "1.2.8",
+    "description": "无代理直连实测可用（2026-12-16）"
+  },
+  {
+    "name": "少年ジャンプ＋",
+    "fileName": "shonen_jump_plus.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/shonen_jump_plus.js",
+    "key": "shonen_jump_plus",
+    "version": "1.2.0",
+    "description": "无代理直连实测可用（2026-12-16）"
+  },
+  {
+    "name": "腾讯动漫（正版）",
+    "fileName": "tencent_comic_official.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/tencent_comic_official.js",
+    "key": "qq_comic_official_v1",
+    "version": "1.0.3",
+    "description": "无代理直连实测可用（2026-12-16）"
+  },
+  {
+    "name": "图库漫画",
+    "fileName": "tuku_cc.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/tuku_cc.js",
+    "key": "tuku_cc",
+    "version": "1.0.1",
+    "description": "无代理直连实测可用（2026-12-16）"
+  },
+  {
+    "name": "W漫画",
+    "fileName": "wmanhua.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/wmanhua.js",
+    "key": "wmanhua",
+    "version": "1.0.3",
+    "description": "无代理直连实测可用（2026-12-16）"
+  },
+  {
+    "name": "CxC",
+    "fileName": "cxc.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/cxc.js",
+    "key": "cxc",
+    "version": "1.0.3",
+    "description": "无代理直连实测可用（2026-12-16）"
+  },
+  {
+    "name": "サンデーうぇぶり",
+    "fileName": "sunday_webry.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/sunday_webry.js",
+    "key": "sunday_webry",
+    "version": "1.0.0",
+    "description": "无代理直连实测可用（2026-12-16）"
+  },
+  {
+    "name": "栗子漫画",
+    "fileName": "lizimh.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/lizimh.js",
+    "key": "lizimh",
+    "version": "1.2.4",
+    "description": "无代理直连实测可用（2026-12-16）"
+  },
+  {
+    "name": "xkcd 中文",
+    "fileName": "xkcd.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/xkcd.js",
+    "key": "xkcd",
+    "version": "1.0.2",
+    "description": "由 Keiyoushi 的 Mihon 扩展转换为 Venera 漫画源"
+  },
+  {
+    "name": "《崩坏3》IP站",
+    "fileName": "bh3.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/bh3.js",
+    "key": "bh3",
+    "version": "1.0.2",
+    "description": "由 Keiyoushi 的 Mihon 扩展转换为 Venera 漫画源"
+  },
+  {
+    "name": "漫画社",
+    "fileName": "manhuashe.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/manhuashe.js",
+    "key": "manhuashe",
+    "version": "1.0.2",
+    "description": "由 Keiyoushi 的 Mihon 扩展转换为 Venera 漫画源"
+  },
+  {
+    "name": "杂志迷",
+    "fileName": "zazhimi.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/zazhimi.js",
+    "key": "zazhimi",
+    "version": "1.0.2",
+    "description": "由 Keiyoushi 的 Mihon 扩展转换为 Venera 漫画源"
+  },
+  {
+    "name": "泰拉记事社",
+    "fileName": "terrahistoricus.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/terrahistoricus.js",
+    "key": "terrahistoricus",
+    "version": "1.0.1",
+    "description": "由 Keiyoushi 的 Mihon 扩展转换为 Venera 漫画源"
+  },
+  {
+    "name": "漫画屋",
+    "fileName": "manhuawu.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/manhuawu.js",
+    "key": "manhuawu",
+    "version": "1.0.1",
+    "description": "由 Keiyoushi 的 Mihon 扩展转换为 Venera 漫画源"
+  },
+  {
+    "name": "漫画160",
+    "fileName": "mh160.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/mh160.js",
+    "key": "mh160",
+    "version": "1.0.0",
+    "description": "由 Keiyoushi 的 Mihon 扩展转换为 Venera 漫画源"
+  },
+  {
+    "name": "NamiComi 中文",
+    "fileName": "namicomi.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/namicomi.js",
+    "key": "namicomi",
+    "version": "1.0.0",
+    "description": "由 Keiyoushi 的 Mihon 扩展转换为 Venera 漫画源"
+  },
+  {
+    "name": "快看漫画",
+    "fileName": "kuaikanmanhua.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/kuaikanmanhua.js",
+    "key": "kuaikanmanhua",
+    "version": "1.0.0",
+    "description": "由 Keiyoushi 的 Mihon 扩展转换为 Venera 漫画源"
+  },
+  {
+    "name": "米卡插画",
+    "fileName": "mikagogo.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/mikagogo.js",
+    "key": "mikagogo",
+    "version": "1.0.0",
+    "description": "由 Keiyoushi 的 Mihon 扩展转换为 Venera 漫画源"
+  },
+  {
+    "name": "漫本",
+    "fileName": "manben.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/manben.js",
+    "key": "manben",
+    "version": "1.0.1",
+    "description": "由 Keiyoushi 的 Mihon 扩展转换为 Venera 漫画源"
+  }
+]
