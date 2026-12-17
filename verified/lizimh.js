@@ -2,7 +2,7 @@
 /** @type {import('./_venera_.js')} */
 
 /**
- * 栗子漫画 (lizimh) 源 v1.2.4（基于 Walter498 原源及 2.33.30 修复版）
+ * 栗子漫画 (lizimh) 源 v1.2.5（基于 Walter498 原源及 2.33.30 修复版）
  * API requests use the official path + Unix timestamp signature.
  * Public metadata endpoints do not need an account token. Chapter v3 uses
  * the user's authToken and remains subject to server account restrictions.
@@ -12,7 +12,7 @@ class Lizimh extends ComicSource {
     constructor() { super(); this.installRepair(); }
     name = "栗子漫画";
     key = "lizimh";
-    version = "1.2.4";
+    version = "1.2.5";
     minAppVersion = "1.2.2";
     url = "https://raw.githubusercontent.com/handahao666-boop/venera_comic_source/main/lizimh.js";
 
@@ -71,6 +71,23 @@ class Lizimh extends ComicSource {
     ];
     static fallbackTags = ["热血","格斗","武侠","魔幻","魔法","冒险","爱情","搞笑","校园","科幻","后宫","励志","职场","美食","社会","黑道","战争","历史","悬疑","竞技","体育","恐怖","推理","生活","伪娘","治愈","神鬼","四格","百合","耽美","舞蹈","侦探","宅男","音乐","萌系","古风","恋爱","都市","穿越","游戏","其他","日常","腹黑","仙侠","修仙","纯爱","唯美","青春","彩虹","权谋","宅斗","装逼","浪漫","偶像","大女主","复仇","虐心","灵异","逆袭","妖怪","架空","动作","宫斗","脑洞","战斗","怪物","系统","智斗","机甲","高甜","异能","末日","奇幻","正能量","宫廷","亲情","剧情","轻小说","暗黑","长条","玄幻","霸总","其它","节操","欧风","女神","转生","异形","反套路","重生","性转"];
     static fallbackClasses = [["国漫",1],["日漫",2],["韩漫",3],["美漫",4],["精选推荐",5]];
+
+    static buildExploreOptionList(tags, classes) {
+        return [
+            { label: "排序", type: "select", options: ["1-更新时间", "2-人气最高"] },
+            { label: "题材", type: "select", options: ["-全部"].concat((tags || []).map((t) => t + "-" + t)) },
+            { label: "地区", type: "select", options: ["-全部"].concat((classes || []).map((c) => c[1] + "-" + c[0])) },
+            { label: "状态", type: "select", options: ["-全部", "1-完结", "2-连载"] },
+        ];
+    }
+
+    static buildCategoryOptionList(tags, classes) {
+        let names = (tags || []).concat((classes || []).map((c) => c[0]));
+        return [
+            { label: "排序", options: ["1-更新时间", "2-人气最高"], showWhen: names.concat(["连载", "完结"]) },
+            { label: "状态", options: ["-全部", "1-完结", "2-连载"], showWhen: names },
+        ];
+    }
 
     settings = {
         commentProviderV2: {title: "评论接口（新版路由）", type: "select", options: [{value:"auto",text:"自动：腾讯优先，无评论区时青漫"},{value:"tencent",text:"始终腾讯"},{value:"qingman",text:"始终青漫"}], default:"auto", description:"升级后默认自动；旧版接口偏好不继承。需要固定青漫/腾讯请在此重新选择。不会修改旧设置或账号。"},
@@ -167,13 +184,29 @@ class Lizimh extends ComicSource {
             { name: "推荐", type: "fixed", categories: ["热门排行"], categoryParams: ["rank"], itemType: "category" },
             { name: "题材", type: "fixed", categories: Lizimh.fallbackTags, categoryParams: Lizimh.fallbackTags.map((t) => "tag:" + t), itemType: "category" },
             { name: "地区", type: "fixed", categories: Lizimh.fallbackClasses.map((c) => c[0]), categoryParams: Lizimh.fallbackClasses.map((c) => "class:" + c[1]), itemType: "category" },
-            { name: "状态", type: "fixed", categories: ["连载", "完结"], categoryParams: ["isend:0", "isend:1"], itemType: "category" },
+            { name: "状态", type: "fixed", categories: ["连载", "完结"], categoryParams: ["isend:2", "isend:1"], itemType: "category" },
         ],
     };
 
     explore = [
         {
             title: "栗子漫画",
+            type: "multiPageComicList",
+            optionList: Lizimh.buildExploreOptionList(Lizimh.fallbackTags, Lizimh.fallbackClasses),
+            load: async (page, options, filters) => {
+                options = options || [];
+                filters = filters || {};
+                return await this.loadCategoryList({
+                    page: Number(page) || 1,
+                    sort: filters["排序"] ?? options[0] ?? "1",
+                    tag: filters["题材"] ?? options[1] ?? "",
+                    classId: filters["地区"] ?? options[2] ?? "",
+                    isend: filters["状态"] ?? options[3] ?? "",
+                });
+            },
+        },
+        {
+            title: "推荐首页",
             type: "multiPartPage",
             load: async (page) => {
                 let parts = [];
@@ -838,9 +871,11 @@ class Lizimh extends ComicSource {
                     { name: "推荐", type: "fixed", categories: ["热门排行"], categoryParams: ["rank"], itemType: "category" },
                     { name: "题材", type: "fixed", categories: tags, categoryParams: tags.map((t) => "tag:" + t), itemType: "category" },
                     { name: "地区", type: "fixed", categories: classes.map((c) => c[0]), categoryParams: classes.map((c) => "class:" + c[1]), itemType: "category" },
-                    { name: "状态", type: "fixed", categories: ["连载", "完结"], categoryParams: ["isend:0", "isend:1"], itemType: "category" },
+                    { name: "状态", type: "fixed", categories: ["连载", "完结"], categoryParams: ["isend:2", "isend:1"], itemType: "category" },
                 ],
             };
+            this.explore[0].optionList = Lizimh.buildExploreOptionList(tags, classes);
+            this.categoryComics.optionList = Lizimh.buildCategoryOptionList(tags, classes);
         } catch (e) {
             // 配置拉取失败用内置清单
         }
@@ -859,34 +894,38 @@ class Lizimh extends ComicSource {
         load: async (category, param, options, page) => {
             let comics = [];
             let p = page || 1;
+            options = options || [];
             if (param === "rank") {
                 let data = await Lizimh.getJson("/app/api/rank/list");
                 for (let g of data.rank_list || []) {
                     comics.push(...(g.comic_list || []).map((c) => this.parseComic(c)));
                 }
-            } else {
-                // v2.25.0：支援組合篩選 "tag:格斗|class:3|isend:0" + 分頁，
-                // 供 App 分類頁（篩選 chips + 即時網格）多條件查詢使用。
-                let qsParts = [];
-                for (let seg of String(param || "").split("|")) {
-                    if (seg.startsWith("tag:")) qsParts.push("tag=" + encodeURIComponent(seg.substring(4)));
-                    else if (seg.startsWith("class:")) qsParts.push("class=" + seg.substring(6));
-                    else if (seg.startsWith("isend:")) qsParts.push("isend=" + seg.substring(6));
-                }
-                if (qsParts.length) {
-                    let data = await Lizimh.getJson(`/app/api/category/list?${qsParts.join("&")}&page=${p}`);
-                    comics = (data.category_list || []).map((c) => this.parseComic(c));
-                } else {
-                    // v2.25.1：「全部」（沒有任何篩選條件）= 未篩選的分類總列表
-                    let data = await Lizimh.getJson(`/app/api/category/list?page=${p}`);
-                    comics = (data.category_list || []).map((c) => this.parseComic(c));
+                let seen = new Set();
+                comics = comics.filter((c) => !seen.has(c.id) && seen.add(c.id));
+                return { comics: comics, maxPage: 1 };
+            }
+            let req = { page: p, sort: "1" };
+            let paramStr = String(param || "");
+            for (let seg of paramStr.split("|")) {
+                if (seg.startsWith("tag:")) req.tag = seg.substring(4);
+                else if (seg.startsWith("class:")) req.classId = seg.substring(6);
+                else if (seg.startsWith("isend:")) {
+                    let v = seg.substring(6);
+                    if (v === "1" || v === "2") req.isend = v;
                 }
             }
-            let seen = new Set();
-            comics = comics.filter((c) => !seen.has(c.id) && seen.add(c.id));
-            // 非空就允許繼續翻頁（抓回空頁即到底）
-            return { comics: comics, maxPage: comics.length ? p + 1 : p };
+            let isTagOrClass = paramStr.startsWith("tag:") || paramStr.startsWith("class:");
+            if (options.length) {
+                let sortValue = String(options[0] || "");
+                if (sortValue === "1" || sortValue === "2") req.sort = sortValue;
+            }
+            if (isTagOrClass && options.length > 1) {
+                let statusValue = String(options[1] || "");
+                if (statusValue === "1" || statusValue === "2") req.isend = statusValue;
+            }
+            return await this.loadCategoryList(req);
         },
+        optionList: Lizimh.buildCategoryOptionList(Lizimh.fallbackTags, Lizimh.fallbackClasses),
         // Structured filter adapter used by the app category page. The API
         // already supports repeated tag/class/isend parameters; keep the
         // source-native values and let the server apply all selected rows.
@@ -904,6 +943,25 @@ class Lizimh extends ComicSource {
                 params.join('|'), options, page);
         },
     };
+
+    async loadCategoryList(params) {
+        let page = Number(params && params.page) || 1;
+        let qs = ["page=" + page];
+        let sort = String(params && params.sort || "").trim();
+        if (sort === "1" || sort === "2") qs.push("sort=" + sort);
+        let tag = String(params && params.tag || "").trim();
+        if (tag) qs.push("tag=" + encodeURIComponent(tag));
+        let classId = String(params && params.classId || "").trim();
+        if (classId) qs.push("class=" + encodeURIComponent(classId));
+        let isend = String(params && params.isend || "").trim();
+        if (isend === "1" || isend === "2") qs.push("isend=" + isend);
+        let data = await Lizimh.getJson("/app/api/category/list?" + qs.join("&"));
+        let raw = data.category_list || [];
+        let seen = new Set();
+        let comics = raw.map((c) => this.parseComic(c))
+            .filter((c) => !seen.has(c.id) && seen.add(c.id));
+        return { comics: comics, maxPage: Math.max(1, page + (raw.length >= 15 ? 1 : 0)) };
+    }
 
     // v2.28.0：供 App「清除本漫畫快取」按鈕呼叫 ——
     // 清掉這部漫畫的頁數快取/已驗證頁清單/封面快取，並持久化
@@ -4200,7 +4258,7 @@ class LiziChapterMetadata {
         previousInstall.call(this);
         this._boundaryV4 = {};
         this._boundaryFlights = {};
-        this._nativeV23330 = { version: "1.2.4", responseContract: "ArrayBuffer" };
+        this._nativeV23330 = { version: "1.2.5", responseContract: "ArrayBuffer" };
         const config = this.imageLoadingConfig;
         const loading = (key, kind) => {
             const value = config.call(this, key);
@@ -4220,27 +4278,6 @@ class LiziChapterMetadata {
             const result = await load(comicId, epId);
             this.nativeRecord("chapter", { comicId: String(comicId), epId: String(epId), pages: result.images.length, loadMs: Date.now() - started });
             return Object.assign({}, result, { images: result.images.map(url => clean(url) + marker) });
-        };
-        this.explore[0].load = async () => {
-            const started = Date.now();
-            const data = await Lizimh.getJson("/app/api/home/data");
-            if (this._configReady) await this._configReady;
-            const groups = data && data.home_content_list;
-            if (!Array.isArray(groups)) throw new Error("栗子：首页未取得有效分区，请刷新。");
-            const parts = [];
-            for (const group of groups) {
-                if (!Array.isArray(group.comic_list) || !group.comic_list.length) continue;
-                const seen = new Set(), comics = [];
-                for (const row of group.comic_list) {
-                    const id = String(row && row.id || "");
-                    if (!id || seen.has(id)) continue;
-                    seen.add(id); comics.push(this.parseComic(row, "chapter"));
-                }
-                if (comics.length) parts.push({ title: String(group.title || "首页推荐"), comics });
-            }
-            if (!parts.length) throw new Error("栗子：首页没有取得有效作品，请刷新。");
-            this.nativeRecord("home", { groups: parts.length, comics: parts.reduce((sum, part) => sum + part.comics.length, 0), requests: 1, loadMs: Date.now() - started });
-            return parts;
         };
     };
 
@@ -4263,8 +4300,10 @@ class LiziChapterMetadata {
                     { name: "推荐", type: "fixed", categories: ["热门排行"], categoryParams: ["rank"], itemType: "category" },
                     { name: "题材", type: "fixed", categories: tags, categoryParams: tags.map(tag => "tag:" + tag), itemType: "category" },
                     { name: "地区", type: "fixed", categories: classes.map(row => row[0]), categoryParams: classes.map(row => "class:" + row[1]), itemType: "category" },
-                    { name: "状态", type: "fixed", categories: ["连载", "完结"], categoryParams: ["isend:0", "isend:1"], itemType: "category" }
+                    { name: "状态", type: "fixed", categories: ["连载", "完结"], categoryParams: ["isend:2", "isend:1"], itemType: "category" }
                 ] };
+                this.explore[0].optionList = Lizimh.buildExploreOptionList(tags, classes);
+                this.categoryComics.optionList = Lizimh.buildCategoryOptionList(tags, classes);
             } catch (_) { /* Use the known public-config fallback, never block on a speed test. */ }
             this._lineOrder = Lizimh.lines.map((_, index) => index);
             this._imageLineOverride = 0;
