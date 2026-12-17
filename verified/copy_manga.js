@@ -1,7 +1,7 @@
 class CopyManga extends ComicSource {
     name = "拷贝漫画"
     key = "copy_manga"
-    version = "1.7.2"
+    version = "1.7.3"
     minAppVersion = "1.6.0"
     url = "https://raw.githubusercontent.com/handahao666-boop/venera_comic_source/main/copy_manga.js"
     // v1.7.2 基于用户提供的 v1.6.6，仅调整发布版本和更新地址。响应回放、真网读取样本与桌面导入通过，覆盖范围及未验证项见仓库 docs 发布记录。
@@ -271,33 +271,62 @@ class CopyManga extends ComicSource {
     explore = [
         {
             title: "拷贝漫画",
-            type: "singlePageWithMultiPart",
-            load: async () => {
-                //====修改====首页软风控(200+results:null): 重置指纹+等待后重试1次
-                let data = null;
-                for (let attempt = 0; attempt < 2; attempt++) {
-                    await this.throttle();
-                    let dataStr = await Network.get(
-                        `${this.apiUrl}/api/v3/h5/homeIndex`,
-                        this.headers
-                    )
-                    if (dataStr.status === 210) {
-                        throw "210：访问过于频繁，已被官方风控限制，请等待1小时、切换海外线路或尝试点击设置里的“重置设备指纹池”";
-                    }
-                    if (dataStr.status !== 200) {
-                        throw `Invalid status code: ${dataStr.status}`
-                    }
-                    data = JSON.parse(dataStr.body)
-                    if (data && data.results) break;
-                    this.autoResetDeviceFingerprint();
-                    let waitTime = 10000;
-                    console.log(`首页返回空数据(软风控)，等待 ${waitTime / 1000}s 后重试`);
-                    await new Promise((resolve) => setTimeout(resolve, waitTime));
+            type: "multiPageComicList",
+            optionList: [
+                {
+                    label: "题材",
+                    type: "select",
+                    options: ["-全部"].concat(
+                        Object.keys(CopyManga.category_param_dict)
+                            .filter(k => k !== "全部")
+                            .map(k => `${k}-${k}`)
+                    ),
+                },
+                {
+                    label: "排序",
+                    type: "select",
+                    options: [
+                        "*datetime_updated-时间倒序",
+                        "datetime_updated-时间正序",
+                        "*popular-热度倒序",
+                        "popular-热度正序",
+                    ],
+                },
+                {
+                    label: "类型",
+                    type: "select",
+                    options: [
+                        "-全部",
+                        "japan-日漫",
+                        "korea-韩漫",
+                        "west-美漫",
+                        "finish-已完结",
+                    ],
+                },
+            ],
+            load: async (page, options, filters) => {
+                filters = filters || {};
+                options = options || [];
+                let themeName = filters["题材"] ?? options[0] ?? "";
+                let orderingRaw = filters["排序"] ?? options[1] ?? "*datetime_updated";
+                let top = filters["类型"] ?? options[2] ?? "";
+                let theme = CopyManga.category_param_dict[themeName] || "";
+                let ordering = orderingRaw.replace("*", "-");
+                await this.throttle();
+                let res = await Network.get(
+                    `${this.apiUrl}/api/v3/comics?limit=30&offset=${(page - 1) * 30}&ordering=${ordering}&theme=${theme}&top=${top}`,
+                    this.headers
+                );
+                if (res.status === 210) {
+                    throw "210：访问过于频繁，已被官方风控限制，请等待1小时、切换海外线路或尝试点击设置里的“重置设备指纹池”";
                 }
-                if (!data || !data.results) {
-                    throw "首页返回空数据(软风控)，请稍后重试或点击设置里的“重置设备指纹池”";
+                if (res.status !== 200) {
+                    throw `Invalid status code: ${res.status}`;
                 }
-                //====结束修改====
+                let data = JSON.parse(res.body);
+                if (!data || !data.results || !Array.isArray(data.results.list)) {
+                    throw "筛选列表返回空数据(软风控)，请稍后重试";
+                }
                 function parseComic(comic) {
                     if (comic["comic"] !== null && comic["comic"] !== undefined) {
                         comic = comic["comic"]
@@ -315,18 +344,16 @@ class CopyManga extends ComicSource {
                         title: comic["name"],
                         subTitle: author,
                         cover: comic["cover"],
-                        tags: tags
+                        tags: tags,
+                        description: comic["datetime_updated"]
                     }
                 }
-                let res = {}
-                res["推荐"] = data["results"]["recComics"]["list"].map(parseComic)
-                res["热门"] = data["results"]["hotComics"].map(parseComic)
-                res["最新"] = data["results"]["newComics"].map(parseComic)
-                res["完结"] = data["results"]["finishComics"]["list"].map(parseComic)
-                res["今日排行"] = data["results"]["rankDayComics"]["list"].map(parseComic)
-                res["本周排行"] = data["results"]["rankWeekComics"]["list"].map(parseComic)
-                res["本月排行"] = data["results"]["rankMonthComics"]["list"].map(parseComic)
-                return res
+                let list = data.results.list.map(parseComic);
+                let total = data.results.total || list.length;
+                return {
+                    comics: list,
+                    maxPage: Math.max(1, Math.ceil(total / 30))
+                }
             }
         }
     ]
@@ -485,11 +512,12 @@ class CopyManga extends ComicSource {
             }
             return {
                 comics: data["results"]["list"].map(parseComic),
-                maxPage: (data["results"]["total"] - (data["results"]["total"] % 21)) / 21 + 1
+                maxPage: Math.max(1, Math.ceil((data["results"]["total"] || data["results"]["list"].length) / 30))
             }
         },
         optionList: [
             {
+                label: "类型",
                 options: [
                     "-全部",
                     "japan-日漫",
@@ -501,6 +529,7 @@ class CopyManga extends ComicSource {
                 showWhen: Object.keys(CopyManga.category_param_dict)
             },
             {
+                label: "排序",
                 options: [
                     "*datetime_updated-时间倒序",
                     "datetime_updated-时间正序",
@@ -511,19 +540,22 @@ class CopyManga extends ComicSource {
                 showWhen: Object.keys(CopyManga.category_param_dict)
             },
             {
+                label: "受众",
                 options: [
-                    "0-全部",
-                    "1-男性向",
-                    "2-女性向"
+                    "-全部",
+                    "male-男性向",
+                    "female-女性向"
                 ],
                 notShowWhen: null,
                 showWhen: ["排行"]
             },
             {
+                label: "时间",
                 options: [
                     "day-日榜",
                     "week-周榜",
-                    "month-月榜"
+                    "month-月榜",
+                    "total-总榜"
                 ],
                 notShowWhen: null,
                 showWhen: ["排行"]
@@ -591,7 +623,7 @@ class CopyManga extends ComicSource {
             }
             return {
                 comics: data["results"]["list"].map(parseComic),
-                maxPage: (data["results"]["total"] - (data["results"]["total"] % 21)) / 21 + 1
+                maxPage: Math.max(1, Math.ceil((data["results"]["total"] || data["results"]["list"].length) / 30))
             }
         },
         optionList: [
@@ -685,7 +717,7 @@ class CopyManga extends ComicSource {
             }
             return {
                 comics: data["results"]["list"].map(parseComic),
-                maxPage: (data["results"]["total"] - (data["results"]["total"] % 21)) / 21 + 1
+                maxPage: Math.max(1, Math.ceil((data["results"]["total"] || data["results"]["list"].length) / 30))
             }
         }
     }
@@ -966,7 +998,7 @@ class CopyManga extends ComicSource {
                         id: e.id,
                     }
                 }),
-                maxPage: (total - (total % 20)) / 20 + 1,
+                maxPage: Math.max(1, Math.ceil(total / 20)),
             }
         },
         sendComment: async (comicId, subId, content, replyTo) => {
@@ -1024,7 +1056,7 @@ class CopyManga extends ComicSource {
                         id: null,
                     }
                 }),
-                maxPage: (total - (total % 20)) / 20 + 1,
+                maxPage: Math.max(1, Math.ceil(total / 20)),
             }
         },
         sendChapterComment: async (comicId, epId, content, replyTo) => {
