@@ -2,7 +2,7 @@
 /** @type {import('./_venera_.js')} */
 
 /**
- * 栗子漫画 (lizimh) 源 v1.2.5（基于 Walter498 原源及 2.33.30 修复版）
+ * 栗子漫画 (lizimh) 源 v1.2.6（基于 Walter498 原源及 2.33.30 修复版）
  * API requests use the official path + Unix timestamp signature.
  * Public metadata endpoints do not need an account token. Chapter v3 uses
  * the user's authToken and remains subject to server account restrictions.
@@ -12,7 +12,7 @@ class Lizimh extends ComicSource {
     constructor() { super(); this.installRepair(); }
     name = "栗子漫画";
     key = "lizimh";
-    version = "1.2.5";
+    version = "1.2.6";
     minAppVersion = "1.2.2";
     url = "https://raw.githubusercontent.com/handahao666-boop/venera_comic_source/main/lizimh.js";
 
@@ -203,114 +203,6 @@ class Lizimh extends ComicSource {
                     classId: filters["地区"] ?? options[2] ?? "",
                     isend: filters["状态"] ?? options[3] ?? "",
                 });
-            },
-        },
-        {
-            title: "推荐首页",
-            type: "multiPartPage",
-            load: async (page) => {
-                let parts = [];
-                const errors = [];
-                const recordError = (e) => {
-                    const safe = String(e).replace(/https?:\/\/[^\s;()]+/g, "[API]");
-                    if (errors.indexOf(safe) < 0) errors.push(safe);
-                    return null;
-                };
-                // v2.24.0 提速：所有請求同時發射（Promise 並行），總耗時
-                // ≈ 最慢的一個請求，而不是十幾個請求排隊相加。
-                // home/data 只抓一次，推荐池與周期更新共用同一個 Promise。
-                let homeP = Lizimh.getJson("/app/api/home/data").catch(recordError);
-                let tagP = ["系统", "穿越", "玄幻"].map((tag) =>
-                    Lizimh.getJson("/app/api/search/full?q=" + encodeURIComponent(tag) + "&page=1")
-                        .then((res) => ({ tag: tag, res: res }))
-                        .catch(recordError)
-                );
-                let rankP = Lizimh.getJson("/app/api/rank/list").catch(recordError);
-                let catP = [];
-                for (let p = 1; p <= 6; p++) {
-                    catP.push(Lizimh.getJson("/app/api/category/list?page=" + p).catch(recordError));
-                }
-
-                // ① 首页推荐：精選國漫 + 系統/穿越/玄幻 三種題材，合成一個大池子。
-                // 宿主首頁只顯示 6 本，「换一换」從整個池子裡抽 → 種類才夠多。
-                try {
-                    let pool = [];
-                    let seen = {};
-                    let add = (c) => {
-                        let id = String(c.id || "");
-                        if (!id || seen[id]) return;
-                        seen[id] = 1;
-                        pool.push(c);
-                    };
-                    let home = await homeP;
-                    if (home) {
-                        for (let g of home.home_content_list || []) {
-                            let t = String(g.title || "");
-                            if (t.indexOf("国漫") >= 0) {
-                                for (let c of g.comic_list || []) add(c);
-                            }
-                        }
-                    }
-                    // 注意：search/full 是「全文搜尋」，不是標籤篩選 ——
-                    // 搜「系统」會撈回一堆只是內文提到系統、標籤完全不是系統的作品，
-                    // 所以這裡必須再用 tags 精確比對，否則推薦池會混進一堆無關標籤。
-                    for (let r of await Promise.all(tagP)) {
-                        if (!r) continue;
-                        for (let c of r.res.search_full || []) {
-                            let tags = String(c.tags || "").split(",").map((t) => t.trim());
-                            let name = String(c.name || "");
-                            // 標籤命中，或作品名直接帶該關鍵詞，才算這個題材
-                            if (tags.indexOf(r.tag) >= 0 || name.indexOf(r.tag) >= 0) add(c);
-                        }
-                    }
-                    if (pool.length) {
-                        parts.push({
-                            title: "首页推荐",
-                            comics: pool.map((c) => this.parseComic(c, "desc")),
-                        });
-                    }
-                } catch (e) {}
-                // ② 周期更新：按 updatedAt 算出「星期几更新」，分到周一~周日
-                try {
-                    let pool = [];
-                    let home = await homeP;      // 同一 Promise，不會重複發請求
-                    if (home) {
-                        for (let g of home.home_content_list || []) {
-                            pool.push(...(g.comic_list || []));
-                        }
-                    }
-                    let rank = await rankP;
-                    if (rank) {
-                        for (let g of rank.rank_list || []) {
-                            pool.push(...(g.comic_list || []));
-                        }
-                    }
-                    for (let data of await Promise.all(catP)) {
-                        if (!data) continue;
-                        pool.push(...(data.category_list || []));
-                    }
-                    let names = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
-                    let buckets = [[], [], [], [], [], [], []];
-                    let seen = {};
-                    for (let c of pool) {
-                        if (!c || !c.updatedAt) continue;
-                        let id = String(c.id);
-                        if (seen[id]) continue;
-                        seen[id] = 1;
-                        let w = new Date(Number(c.updatedAt) * 1000).getDay();
-                        if (isNaN(w)) continue;
-                        // v2.25.0：不再封頂 12 本 —— 池裡有多少給多少，
-                        // App「查看更多」會全部列出
-                        buckets[w].push(this.parseComic(c, "chapter"));
-                    }
-                    for (let i of [1, 2, 3, 4, 5, 6, 0]) {
-                        if (buckets[i].length) {
-                            parts.push({ title: names[i], comics: buckets[i] });
-                        }
-                    }
-                } catch (e) {}
-                if (!parts.length) throw new Error("探索页加载失败" + (errors.length ? ": " + errors.slice(0, 2).join("; ") : ""));
-                return parts;
             },
         },
     ];
