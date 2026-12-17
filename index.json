@@ -4,8 +4,16 @@
     "fileName": "copy_manga.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/copy_manga.js",
     "key": "copy_manga",
+    "version": "1.7.3",
+    "description": "新版拷贝漫画源，支持发现页与分类页筛选（排序 / 题材 / 地区 / 状态）；自动处理设备指纹与线路"
+  },
+  {
+    "name": "拷贝热辣线路",
+    "fileName": "copy_manga_hot.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/copy_manga_hot.js",
+    "key": "copy_manga_hot",
     "version": "1.6.0",
-    "description": "拷贝会对破解版 APP 把详情/章节/看图整组封成 210，此时自动切到同库的热辣漫画 API，列表搜索收藏仍走拷贝；另有域名池自动切换"
+    "description": "旧版拷贝漫画（保留拷贝 + 热辣双线路），支持发现页筛选；拷贝触发防盗版时自动切到热辣线路"
   },
   {
     "name": "MangaDex",
@@ -22,14 +30,6 @@
     "key": "jm",
     "version": "1.4.5",
     "description": "自动从官方加密域名表获取最新线路；失败线路冷却 5 分钟后再试；图片线路默认用服务端自动档（原默认的腾讯云线路实测最慢，慢约一倍），可在源设置里固定图源1~4；旧记录里的图片地址会自动改写到当前线路；旧版遗留的 undefined 封面 key 自动修复"
-  },
-  {
-    "name": "热辣漫画",
-    "fileName": "hot_manga.js",
-    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/hot_manga.js",
-    "key": "hot_manga",
-    "version": "1.1.0",
-    "description": "自动从可用 API 域名池中挑选最快域名；发现页支持主题 / 排序 / 榜单"
   },
   {
     "name": "紳士漫畫",
@@ -78,5 +78,13 @@
     "key": "picacomic",
     "version": "1.0.1",
     "description": "走 go2778 线路，需要登录；封面和章节图统一走 go2778 镜像，避免 storage-b.picacomic.com 污染导致详情页封面消失；发现页支持排序 / 类型 / 榜单 / 只看收藏"
+  },
+  {
+    "name": "栗子漫画",
+    "fileName": "lizimh.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/lizimh.js",
+    "key": "lizimh",
+    "version": "1.2.5",
+    "description": "支持发现页与分类页筛选（排序 / 题材 / 地区 / 状态）"
   }
 ]
