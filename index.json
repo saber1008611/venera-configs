@@ -4,7 +4,7 @@
     "fileName": "copy_manga.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/copy_manga.js",
     "key": "copy_manga",
-    "version": "1.7.4",
+    "version": "1.7.5",
     "description": "新版拷贝漫画源，支持发现页与分类页筛选（排序 / 题材 / 地区 / 状态）；自动处理设备指纹与线路"
   },
   {
@@ -12,7 +12,7 @@
     "fileName": "copy_manga_hot.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/copy_manga_hot.js",
     "key": "copy_manga_hot",
-    "version": "1.6.1",
+    "version": "1.6.2",
     "description": "旧版拷贝漫画（保留拷贝 + 热辣双线路），支持发现页筛选；拷贝触发防盗版时自动切到热辣线路"
   },
   {

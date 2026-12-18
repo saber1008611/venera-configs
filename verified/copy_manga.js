@@ -1,7 +1,7 @@
 class CopyManga extends ComicSource {
     name = "拷贝漫画"
     key = "copy_manga"
-    version = "1.7.4"
+    version = "1.7.5"
     minAppVersion = "1.6.0"
     url = "https://raw.githubusercontent.com/handahao666-boop/venera_comic_source/main/copy_manga.js"
     // v1.7.2 基于用户提供的 v1.6.6，仅调整发布版本和更新地址。响应回放、真网读取样本与桌面导入通过，覆盖范围及未验证项见仓库 docs 发布记录。
@@ -71,8 +71,8 @@ class CopyManga extends ComicSource {
         let lastReq = this.loadData("_last_req_time") || 0;
         let now = Date.now();
         let diff = now - parseInt(lastReq);
-        // 动态随机延迟 600ms - 1200ms，避开固定频率特征检测
-        let targetDelay = 600 + Math.floor(Math.random() * 600);
+        // 保留随机抖动，但缩短等待时间，避免章节加载被节流拖慢
+        let targetDelay = 300 + Math.floor(Math.random() * 300);
         if (diff < targetDelay) {
             let wait = targetDelay - diff;
             await new Promise((resolve) => setTimeout(resolve, wait));
@@ -798,8 +798,18 @@ class CopyManga extends ComicSource {
                 }
             }
             let getFavoriteStatus = async (id) => {
-                await this.throttle();
-                let res = await Network.get(`${this.apiUrl}/api/v3/comic2/${id}/query`, this.headers);
+                // 未登录时不可能有收藏状态，直接跳过这次网络请求
+                if (!this.loadData('token')) return false;
+                let res = null;
+                try {
+                    res = await Promise.race([
+                        Network.get(`${this.apiUrl}/api/v3/comic2/${id}/query`, this.headers),
+                        new Promise((resolve) => setTimeout(() => resolve(null), 1500))
+                    ]);
+                } catch (e) {
+                    return false;
+                }
+                if (!res) return false;
                 if (res.status === 210) {
                     return false;
                 }

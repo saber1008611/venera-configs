@@ -4,7 +4,7 @@ class CopyManga extends ComicSource {
 
     key = "copy_manga_hot"
 
-    version = "1.6.1"
+    version = "1.6.2"
 
     minAppVersion = "1.6.0"
 
@@ -130,7 +130,7 @@ class CopyManga extends ComicSource {
         for (let kind of kinds) {
             if (this.isKindBlocked(kind)) continue
             let hosts = kind === 'hot'
-                ? CopyManga.hotApiHosts
+                ? this.hotHostOrder()
                 : [this.apiHost].concat(CopyManga.apiHosts)
             let seenHost = {}
             for (let host of hosts) {
@@ -155,6 +155,9 @@ class CopyManga extends ComicSource {
                 }
                 this.afterRequest()
                 if (CopyManga.isOkResponse(res)) {
+                    if (kind === 'hot' && this.loadData('_hot_host') !== host) {
+                        this.saveData('_hot_host', host)
+                    }
                     if ((this.loadData('_read_route') || 'copy') !== kind) {
                         this.saveData('_read_route', kind)
                         console.log(`[copy_manga] 阅读线路切换到 ${kind} (${host})`)
@@ -200,13 +203,23 @@ class CopyManga extends ComicSource {
     // 熱辣漫畫的 API 域名：与拷贝同一套后端和漫画库（path_word/uuid 通用），
     // 但不受拷贝「破解版 APP」防盗版限制。只用来读取详情/章节/章节内容。
     static hotApiHosts = [
-        'mapi.hotmangasd.com',
-        'mapi.hotmangasf.com',
-        'mapi.hotmangasg.com',
         'mapi.fgjfghkk.club',
         'mapi.elfgjfghkk.club',
         'mapi.fgjfghkkcenter.club',
+        'mapi.hotmangasd.com',
+        'mapi.hotmangasf.com',
+        'mapi.hotmangasg.com',
     ]
+
+    /// 优先使用上次成功的热辣域名，避免每次请求都重新尝试已失效的域名
+    hotHostOrder() {
+        let hosts = CopyManga.hotApiHosts.slice()
+        let saved = this.loadData('_hot_host')
+        if (saved && hosts.indexOf(saved) >= 0) {
+            hosts = [saved].concat(hosts.filter((h) => h !== saved))
+        }
+        return hosts
+    }
 
     // 被防盗版机制限制后，多久之内不再尝试该线路
     static blockCooldownMs = 30 * 60 * 1000
@@ -950,9 +963,13 @@ class CopyManga extends ComicSource {
 
             let getFavoriteStatus = async (id) => {
                 // 收藏状态只有拷贝域名有（熱辣没有账号体系），失败不能影响阅读
+                if (!this.loadData('token')) return false;
                 try {
-                    let res = await this.networkGet(`${this.apiUrl}/api/v3/comic2/${id}/query`, this.headers);
-                    if (res.status !== 200) return false;
+                    let res = await Promise.race([
+                        Network.get(`${this.apiUrl}/api/v3/comic2/${id}/query`, this.headers),
+                        new Promise((resolve) => setTimeout(() => resolve(null), 1500))
+                    ]);
+                    if (!res || res.status !== 200) return false;
                     return JSON.parse(res.body).results.collect != null;
                 } catch (e) {
                     return false;
