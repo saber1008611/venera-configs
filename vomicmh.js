@@ -13,7 +13,7 @@
 class VomicPlus extends ComicSource {
     name = "vomic漫+"
     key = "vomicmh"
-    version = "1.1.2"
+    version = "1.1.3"
     minAppVersion = "1.6.0"
     url = "https://vomicmh.com"
 
@@ -109,9 +109,15 @@ class VomicPlus extends ComicSource {
                 tags.push(category["name"])
             }
         }
-        let description = `⭐ ${comic["score"] || "?"} - 👁️ ${comic["view_num"] || 0} - ❤️ ${comic["collect_num"] || 0}`
-        if (comic["intro"] && comic["intro"].length > 0) {
-            description += "\n\n" + comic["intro"]
+        let chapterNum = parseInt(comic["chapter_num"], 10)
+        let description
+        if (chapterNum > 0) {
+            description = `${chapterNum} 话`
+        } else {
+            description = `⭐ ${comic["score"] || "?"} - 👁️ ${comic["view_num"] || 0} - ❤️ ${comic["collect_num"] || 0}`
+            if (comic["intro"] && comic["intro"].length > 0) {
+                description += "\n\n" + comic["intro"]
+            }
         }
         return {
             id: String(comic["id"]),

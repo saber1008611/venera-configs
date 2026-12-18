@@ -10,7 +10,7 @@
 class WNACG extends ComicSource {
     name = "紳士漫畫"
     key = "wnacg"
-    version = "1.1.1"
+    version = "1.1.2"
     minAppVersion = "1.6.0"
     url = "https://www.wnacg.site"
 
@@ -111,7 +111,19 @@ class WNACG extends ComicSource {
                         else cover = src
                     }
                 }
-                comics.push({ id: aid, title: title, cover: cover })
+                let infoEl = items[i].querySelector(".info_col")
+                let infoText = infoEl ? String(infoEl.text || "").replace(/\s+/g, "") : ""
+                let countMatch = infoText.match(/^(\d+)(張圖片|話|话)/)
+                let description = ""
+                if (countMatch) {
+                    let unit = countMatch[2] === "張圖片" ? "页" : "话"
+                    description = `${countMatch[1]} ${unit}`
+                }
+                let comic = { id: aid, title: title, cover: cover }
+                if (description) {
+                    comic.description = description
+                }
+                comics.push(comic)
             }
         } finally {
             doc.dispose()
