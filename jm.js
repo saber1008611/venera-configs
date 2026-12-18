@@ -7,7 +7,7 @@ class JM extends ComicSource {
     // unique id of the source
     key = "jm"
 
-    version = "1.4.5"
+    version = "1.4.6"
 
     minAppVersion = "1.5.0"
 
@@ -630,6 +630,19 @@ class JM extends ComicSource {
             type: "multiPageComicList",
             optionList: [
                 {
+                    label: "排序",
+                    type: "select",
+                    options: [
+                        "mr-最新",
+                        "mv-總排行",
+                        "mv_m-月排行",
+                        "mv_w-周排行",
+                        "mv_t-日排行",
+                        "mp-最多圖片",
+                        "tf-最多喜歡",
+                    ],
+                },
+                {
                     label: "分类",
                     type: "select",
                     options: [
@@ -645,24 +658,11 @@ class JM extends ComicSource {
                         "禁漫漢化組-禁漫漢化組",
                     ],
                 },
-                {
-                    label: "排序",
-                    type: "select",
-                    options: [
-                        "mr-最新",
-                        "mv-總排行",
-                        "mv_m-月排行",
-                        "mv_w-周排行",
-                        "mv_t-日排行",
-                        "mp-最多圖片",
-                        "tf-最多喜歡",
-                    ],
-                },
             ],
             load: async (page, options) => {
                 options = options || []
-                let cate = options[0] || "0"
-                let sort = options[1] || "mr"
+                let sort = options[0] || "mr"
+                let cate = options[1] || "0"
                 let res = await this.get(
                     `${this.baseUrl}/categories/filter?o=${sort}&c=${encodeURIComponent(cate)}&page=${page}`
                 )
@@ -1044,6 +1044,10 @@ class JM extends ComicSource {
             if(chapters.size === 0) {
                 chapters.set(id, '第1話')
             }
+            let chapterGroups = { "每一话": {} }
+            for (let [chapterId, chapterName] of chapters) {
+                chapterGroups["每一话"][chapterId] = chapterName
+            }
             let tags = data.tags ?? []
             let related = data["related_list"].map((e) => new Comic({
                 id: e.id.toString(),
@@ -1061,7 +1065,7 @@ class JM extends ComicSource {
                 cover: this.getCoverUrl(id),
                 description: data.description,
                 likesCount: Number(data.likes),
-                chapters: chapters,
+                chapters: chapterGroups,
                 tags: {
                     "Author": author,
                     "Tag": tags,

@@ -12,7 +12,7 @@ class Lizimh extends ComicSource {
     constructor() { super(); this.installRepair(); }
     name = "栗子漫画";
     key = "lizimh";
-    version = "1.2.6";
+    version = "1.2.7";
     minAppVersion = "1.2.2";
     url = "https://raw.githubusercontent.com/handahao666-boop/venera_comic_source/main/lizimh.js";
 
@@ -2666,8 +2666,18 @@ class LiziTencentComments {
     static catalog(chapters) {
         const rows = chapters instanceof Map ? Array.from(chapters.entries()) :
             chapters && typeof chapters === 'object' && !Array.isArray(chapters) ? Object.entries(chapters) : [];
-        if (!rows.length || rows.length > 10000 || rows.some(x => typeof x[1] !== 'string' || !this.text(x[1]))) return null;
-        return rows.map(x => ({ id: String(x[0]), title: this.text(x[1]) }));
+        const flat = [];
+        for (const [key, value] of rows) {
+            if (value instanceof Map) {
+                for (const [id, title] of value.entries()) flat.push([id, title]);
+            } else if (value && typeof value === 'object' && !Array.isArray(value)) {
+                for (const [id, title] of Object.entries(value)) flat.push([id, title]);
+            } else {
+                flat.push([key, value]);
+            }
+        }
+        if (!flat.length || flat.length > 10000 || flat.some(x => typeof x[1] !== 'string' || !this.text(x[1]))) return null;
+        return flat.map(x => ({ id: String(x[0]), title: this.text(x[1]) }));
     }
     static authors(value) {
         const values = Array.isArray(value) ? value : typeof value === 'string' ? [value] : [];
@@ -3651,7 +3661,7 @@ class LiziChapterMetadata {
             let maximum = Math.max(0, ...Array.from(used, Number));
             const firstImport = used.size === 0;
             let previous = 0;
-            const chapters = new Map(), covers = {}, byId = {}, epMap = {}, metadata = {}, chapterCovers = {}, rowsById = {}, order = [];
+            const chapterGroups = {}, covers = {}, byId = {}, epMap = {}, metadata = {}, chapterCovers = {}, rowsById = {}, order = [];
             for (const row of rows) {
                 const chapterId = String(row.id);
                 let key = identities[chapterId];
@@ -3663,7 +3673,10 @@ class LiziChapterMetadata {
                 }
                 const cover = typeof row.cover === "string" ? row.cover : "";
                 epMap[key] = chapterId; byId[chapterId] = cover; rowsById[chapterId] = row;
-                chapters.set(key, String(row.name || "第" + key + "话")); order.push(key);
+                const chapterType = String(row.type ?? "");
+                const groupName = chapterType === "3" ? "单行本" : chapterType === "2" ? "番外" : chapterType === "1" ? "每一话" : "其他";
+                if (!chapterGroups[groupName]) chapterGroups[groupName] = {};
+                chapterGroups[groupName][key] = String(row.name || "第" + key + "话"); order.push(key);
                 if (cover) { covers[key] = cover; chapterCovers[key] = this.abs(cover); }
                 if (typeof row.created_at === "string" && row.created_at) metadata[key] = { updateTime: row.created_at, dateSource: "lizi" };
             }
@@ -3674,7 +3687,7 @@ class LiziChapterMetadata {
             const lastDate = dates.length ? dates[dates.length - 1] : "";
             const info = new ComicDetails({ title: String(data.name || ""), cover: this.abs(data.picY || data.picX), description: String(data.content || ""),
                 tags: { "作者": String(data.author || "").split(",").filter(Boolean), "标签": String(data.tags || "").split(",").filter(Boolean), "状态": [this.statusFromData(data, lastDate)] },
-                chapters, stars: Number(data.score) || null, updateTime: lastDate ? Lizimh.fmtDate(lastDate) : null });
+                chapters: chapterGroups, stars: Number(data.score) || null, updateTime: lastDate ? Lizimh.fmtDate(lastDate) : null });
             info.chapterCovers = chapterCovers; info.chapterMetadata = metadata;
             this._chapterInfoCache[id] = info;
             return info;

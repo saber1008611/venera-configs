@@ -18,7 +18,7 @@ class MangaDex extends ComicSource {
     // unique id of the source
     key = "manga_dex"
 
-    version = "1.2.0"
+    version = "1.2.1"
 
     minAppVersion = "1.6.0"
 
@@ -697,10 +697,10 @@ class MangaDex extends ComicSource {
 
             this.applyCommonFilters(params, {
                 sort: parseOption(options[0], "popular"),
-                contentRating: parseOption(options[1], "any"),
-                status: parseOption(options[2], "any"),
-                demographic: parseOption(options[3], "any"),
-                originalLanguage: parseOption(options[4], "any"),
+                demographic: parseOption(options[1], "any"),
+                originalLanguage: parseOption(options[2], "any"),
+                status: parseOption(options[3], "any"),
+                contentRating: parseOption(options[4], "any"),
             })
 
             return await this.api.loadMangaList(params, page)
@@ -730,10 +730,10 @@ class MangaDex extends ComicSource {
 
             this.applyCommonFilters(params, {
                 sort: sort,
-                contentRating: options[1],
-                status: options[2],
-                demographic: options[3],
-                originalLanguage: options[4],
+                demographic: options[1],
+                originalLanguage: options[2],
+                status: options[3],
+                contentRating: options[4],
             })
 
             if (keyword) {
@@ -1465,7 +1465,7 @@ class MangaDex extends ComicSource {
                 label = `${label} [${suffix.join(" / ")}]`
             }
         }
-        let volumeName = volume ? `Volume ${volume}` : "No Volume"
+        let volumeName = volume ? `单行本 第${volume}卷` : "每一话"
         if (chapters.get(volumeName) === undefined) {
             chapters.set(volumeName, new Map())
         }

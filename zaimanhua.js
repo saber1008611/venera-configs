@@ -1,7 +1,7 @@
 class Zaimanhua extends ComicSource {
   name = "再漫画";
   key = "zaimanhua";
-  version = "1.0.5";
+  version = "1.0.6";
   minAppVersion = "1.0.0";
   url =
     "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/zaimanhua.js";
@@ -463,6 +463,11 @@ class Zaimanhua extends ComicSource {
           options: Zaimanhua.toOptions(Zaimanhua.SORTS),
         },
         {
+          label: "分类",
+          type: "select",
+          options: Zaimanhua.toOptions(Zaimanhua.CATES),
+        },
+        {
           label: "题材",
           type: "select",
           options: Zaimanhua.toOptions(Zaimanhua.THEMES),
@@ -478,11 +483,6 @@ class Zaimanhua extends ComicSource {
           options: Zaimanhua.toOptions(Zaimanhua.STATUSES),
         },
         {
-          label: "分类",
-          type: "select",
-          options: Zaimanhua.toOptions(Zaimanhua.CATES),
-        },
-        {
           label: "字母",
           type: "select",
           options: Zaimanhua.toOptions(Zaimanhua.FIRST_LETTERS),
@@ -493,10 +493,10 @@ class Zaimanhua extends ComicSource {
         const firstLetter = Zaimanhua.firstLetterValue(options[5]);
         const params = {
           sortType: "0",
-          theme: options[1] || "0",
-          audience: options[2] || "0",
-          status: options[3] || "0",
-          cate: options[4] || "0",
+          cate: options[1] || "0",
+          theme: options[2] || "0",
+          audience: options[3] || "0",
+          status: options[4] || "0",
           firstLetter,
           page,
           size: 20,
@@ -555,9 +555,9 @@ class Zaimanhua extends ComicSource {
       const firstLetter = Zaimanhua.firstLetterValue(options[4]);
       const params = {
         sortType: "0",
-        audience: options[1] || "0",
-        status: options[2] || "0",
-        cate: options[3] || "0",
+        cate: options[1] || "0",
+        audience: options[2] || "0",
+        status: options[3] || "0",
         theme: param || "0",
         firstLetter,
         page,
@@ -573,27 +573,33 @@ class Zaimanhua extends ComicSource {
     },
     optionList: [
       {
+        label: "排序",
         options: Zaimanhua.toOptions(Zaimanhua.SORTS),
         showWhen: Object.values(Zaimanhua.THEMES),
       },
       {
-        options: Zaimanhua.toOptions(Zaimanhua.AUDIENCES),
-        showWhen: Object.values(Zaimanhua.THEMES),
-      },
-      {
-        options: Zaimanhua.toOptions(Zaimanhua.STATUSES),
-        showWhen: Object.values(Zaimanhua.THEMES),
-      },
-      {
+        label: "分类",
         options: Zaimanhua.toOptions(Zaimanhua.CATES),
         showWhen: Object.values(Zaimanhua.THEMES),
       },
       {
+        label: "受众",
+        options: Zaimanhua.toOptions(Zaimanhua.AUDIENCES),
+        showWhen: Object.values(Zaimanhua.THEMES),
+      },
+      {
+        label: "状态",
+        options: Zaimanhua.toOptions(Zaimanhua.STATUSES),
+        showWhen: Object.values(Zaimanhua.THEMES),
+      },
+      {
+        label: "字母",
         options: Zaimanhua.toOptions(Zaimanhua.FIRST_LETTERS),
         showWhen: Object.values(Zaimanhua.THEMES),
       },
       {
         // 新版 rank_list 的 cate=3/4/5 实测无有效条目，只保留有数据的两个榜单
+        label: "榜单",
         options: ["1-人气榜", "2-点击榜"],
         showWhen: ["周排行", "月排行", "总排行"],
       },

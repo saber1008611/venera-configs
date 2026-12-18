@@ -16,7 +16,7 @@ class Picacomic extends ComicSource {
 
     key = "picacomic"
 
-    version = "1.0.1"
+    version = "1.0.2"
 
     minAppVersion = "1.6.0"
 
@@ -402,6 +402,10 @@ class Picacomic extends ComicSource {
                 let name = ep["title"] || `第 ${ep["order"]} 话`
                 chapters.set(String(ep["order"]), name)
             }
+            let chapterGroups = { "每一话": new Map() }
+            for (let [chapterId, chapterName] of chapters) {
+                chapterGroups["每一话"].set(chapterId, chapterName)
+            }
 
             let tags = {}
             let categories = comic["categories"] || []
@@ -425,7 +429,7 @@ class Picacomic extends ComicSource {
                 cover: cover,
                 description: comic["description"] || "",
                 tags: tags,
-                chapters: chapters,
+                chapters: chapterGroups,
             }
         },
 

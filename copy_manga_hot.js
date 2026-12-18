@@ -4,7 +4,7 @@ class CopyManga extends ComicSource {
 
     key = "copy_manga_hot"
 
-    version = "1.6.0"
+    version = "1.6.1"
 
     minAppVersion = "1.6.0"
 
@@ -452,15 +452,6 @@ class CopyManga extends ComicSource {
             type: "multiPageComicList",
             optionList: [
                 {
-                    label: "题材",
-                    type: "select",
-                    options: ["-全部"].concat(
-                        Object.keys(CopyManga.category_param_dict)
-                            .filter(k => k !== "全部")
-                            .map(k => `${k}-${k}`)
-                    ),
-                },
-                {
                     label: "排序",
                     type: "select",
                     options: [
@@ -469,6 +460,15 @@ class CopyManga extends ComicSource {
                         "*popular-热度倒序",
                         "popular-热度正序",
                     ],
+                },
+                {
+                    label: "题材",
+                    type: "select",
+                    options: ["-全部"].concat(
+                        Object.keys(CopyManga.category_param_dict)
+                            .filter(k => k !== "全部")
+                            .map(k => `${k}-${k}`)
+                    ),
                 },
                 {
                     label: "类型",
@@ -485,8 +485,8 @@ class CopyManga extends ComicSource {
             load: async (page, options, filters) => {
                 filters = filters || {}
                 options = options || []
-                let themeName = filters["题材"] ?? options[0] ?? "全部"
-                let orderingRaw = filters["排序"] ?? options[1] ?? "*datetime_updated"
+                let orderingRaw = filters["排序"] ?? options[0] ?? "*datetime_updated"
+                let themeName = filters["题材"] ?? options[1] ?? "全部"
                 let top = filters["类型"] ?? options[2] ?? ""
                 let theme = CopyManga.category_param_dict[themeName] || ""
                 let ordering = orderingRaw.replace("*", "-")
@@ -624,7 +624,7 @@ class CopyManga extends ComicSource {
                     param = CopyManga.category_param_dict[category] || "";
                 }
                 options = options.map(e => e.replace("*", "-"))
-                category_url = `${this.apiUrl}/api/v3/comics?limit=30&offset=${(page - 1) * 30}&ordering=${options[1]}&theme=${param}&top=${options[0]}`
+                category_url = `${this.apiUrl}/api/v3/comics?limit=30&offset=${(page - 1) * 30}&ordering=${options[0]}&theme=${param}&top=${options[1]}`
             }
 
 
@@ -690,11 +690,23 @@ class CopyManga extends ComicSource {
 
             return {
                 comics: data["results"]["list"].map(parseComic),
-                maxPage: (data["results"]["total"] - (data["results"]["total"] % 21)) / 21 + 1
+                maxPage: Math.max(1, Math.ceil((data["results"]["total"] || data["results"]["list"].length) / 30))
             }
         },
         optionList: [
             {
+                label: "排序",
+                options: [
+                    "*datetime_updated-时间倒序",
+                    "datetime_updated-时间正序",
+                    "*popular-热度倒序",
+                    "popular-热度正序",
+                ],
+                notShowWhen: null,
+                showWhen: Object.keys(CopyManga.category_param_dict)
+            },
+            {
+                label: "类型",
                 options: [
                     "-全部",
                     "japan-日漫",
@@ -706,16 +718,7 @@ class CopyManga extends ComicSource {
                 showWhen: Object.keys(CopyManga.category_param_dict)
             },
             {
-                options: [
-                    "*datetime_updated-时间倒序",
-                    "datetime_updated-时间正序",
-                    "*popular-热度倒序",
-                    "popular-热度正序",
-                ],
-                notShowWhen: null,
-                showWhen: Object.keys(CopyManga.category_param_dict)
-            },
-            {
+                label: "受众",
                 options: [
                     "male-男频",
                     "female-女频"
@@ -724,6 +727,7 @@ class CopyManga extends ComicSource {
                 showWhen: ["排行"]
             },
             {
+                label: "时间",
                 options: [
                     "day-上升最快",
                     "week-最近7天",
@@ -798,7 +802,7 @@ class CopyManga extends ComicSource {
 
             return {
                 comics: data["results"]["list"].map(parseComic),
-                maxPage: (data["results"]["total"] - (data["results"]["total"] % 21)) / 21 + 1
+                maxPage: Math.max(1, Math.ceil((data["results"]["total"] || data["results"]["list"].length) / 30))
             }
         },
         optionList: [
@@ -888,7 +892,7 @@ class CopyManga extends ComicSource {
 
             return {
                 comics: data["results"]["list"].map(parseComic),
-                maxPage: (data["results"]["total"] - (data["results"]["total"] % 21)) / 21 + 1
+                maxPage: Math.max(1, Math.ceil((data["results"]["total"] || data["results"]["list"].length) / 30))
             }
         }
     }

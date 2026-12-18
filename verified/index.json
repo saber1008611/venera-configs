@@ -20,7 +20,7 @@
     "fileName": "copy_manga.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/copy_manga.js",
     "key": "copy_manga",
-    "version": "1.7.3",
+    "version": "1.7.4",
     "description": "无代理直连实测可用（2026-12-16）"
   },
   {
@@ -172,8 +172,8 @@
     "fileName": "lizimh.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/lizimh.js",
     "key": "lizimh",
-    "version": "1.2.6",
-    "description": "无代理直连实测可用（2026-12-16）"
+    "version": "1.2.7",
+    "description": "无代理直连实测可用（2026-12-16）；章节按每一话/番外及其他/单行本分组"
   },
   {
     "name": "xkcd 中文",

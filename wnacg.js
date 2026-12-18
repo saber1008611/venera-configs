@@ -10,7 +10,7 @@
 class WNACG extends ComicSource {
     name = "紳士漫畫"
     key = "wnacg"
-    version = "1.1.2"
+    version = "1.1.3"
     minAppVersion = "1.6.0"
     url = "https://www.wnacg.site"
 
@@ -405,7 +405,7 @@ class WNACG extends ComicSource {
                 cover: cover,
                 description: description,
                 tags: tagMap,
-                chapters: reversed,
+                chapters: { "每一话": reversed },
             })
         },
 

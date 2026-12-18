@@ -8,7 +8,7 @@
 class Komiic extends ComicSource {
     name = "Komiic"
     key = "komiic"
-    version = "1.0.0"
+    version = "1.0.1"
     minAppVersion = "1.6.0"
     url = "https://komiic.cc"
 
@@ -189,11 +189,14 @@ class Komiic extends ComicSource {
     readFilters(filters, options) {
         filters = filters || {}
         options = options || []
-        let orderBy = filters["排序"] || options[3] || Komiic.orderOptions[0][0]
-        let status = filters["狀態"] !== undefined ? filters["狀態"] : options[1]
-        let sexy = filters["色氣程度"] !== undefined ? filters["色氣程度"] : options[2]
+        let orderBy = filters["排序"] || options[1] || Komiic.orderOptions[0][0]
+        let status = filters["狀態"] !== undefined ? filters["狀態"] : options[3]
+        let sexy = filters["色氣程度"] !== undefined ? filters["色氣程度"] : options[4]
         let categoryIds = []
-        let rawCategory = filters["類型"]
+        let rawCategory = filters["類型（可多選，是「同時包含」）"] ?? filters["類型"]
+        if (rawCategory === undefined && options.length > 2) {
+            rawCategory = options[2]
+        }
         if (rawCategory !== undefined && rawCategory !== null && rawCategory !== "") {
             try {
                 let parsed = typeof rawCategory === "string" ? JSON.parse(rawCategory) : rawCategory
@@ -225,6 +228,12 @@ class Komiic extends ComicSource {
                     default: "DATE_UPDATED",
                 },
                 {
+                    label: "類型（可多選，是「同時包含」）",
+                    type: "multi-select",
+                    options: Komiic.categories.map(item => `${item[0]}-${item[1]}`),
+                    default: [],
+                },
+                {
                     label: "狀態",
                     type: "select",
                     options: Komiic.statusOptions.map(item => `${item[0]}-${item[1]}`),
@@ -235,12 +244,6 @@ class Komiic extends ComicSource {
                     type: "select",
                     options: Komiic.sexyOptions.map(item => `${item[0]}-${item[1]}`),
                     default: "",
-                },
-                {
-                    label: "類型（可多選，是「同時包含」）",
-                    type: "multi-select",
-                    options: Komiic.categories.map(item => `${item[0]}-${item[1]}`),
-                    default: [],
                 },
             ],
             load: async (page, options, filters) => {
@@ -272,7 +275,7 @@ class Komiic extends ComicSource {
 
     categoryComics = {
         load: async (category, param, options, page) => {
-            let values = this.readFilters({}, options)
+            let values = this.readFilters({ "排序": options[0], "狀態": options[1] }, options)
             let categoryId = param ? String(param) : null
             return await this.listingQuery(
                 page,
@@ -340,17 +343,24 @@ class Komiic extends ComicSource {
                 if (isNaN(serialB)) serialB = 0
                 return serialA - serialB
             })
-            let chapterMap = new Map()
+            let chapterGroups = {}
             for (let chapter of chapters) {
                 let name
+                let groupName
                 if (chapter["type"] === "chapter") {
                     name = `第 ${chapter["serial"]} 話`
+                    groupName = "每一话"
                 } else if (chapter["type"] === "book") {
                     name = `第 ${chapter["serial"]} 卷`
+                    groupName = "单行本"
                 } else {
                     name = String(chapter["serial"])
+                    groupName = "其他"
                 }
-                chapterMap.set(String(chapter["id"]), name)
+                if (!chapterGroups[groupName]) {
+                    chapterGroups[groupName] = new Map()
+                }
+                chapterGroups[groupName].set(String(chapter["id"]), name)
             }
             let tags = {}
             tags["作者"] = (comic["authors"] || []).map(author => author["name"])
@@ -366,7 +376,7 @@ class Komiic extends ComicSource {
                 cover: this.rewriteImage(comic["imageUrl"]),
                 description: comic["description"] || "",
                 tags: tags,
-                chapters: chapterMap,
+                chapters: chapterGroups,
             }
         },
 

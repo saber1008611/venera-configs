@@ -1,7 +1,7 @@
 class CopyManga extends ComicSource {
     name = "拷贝漫画"
     key = "copy_manga"
-    version = "1.7.3"
+    version = "1.7.4"
     minAppVersion = "1.6.0"
     url = "https://raw.githubusercontent.com/handahao666-boop/venera_comic_source/main/copy_manga.js"
     // v1.7.2 基于用户提供的 v1.6.6，仅调整发布版本和更新地址。响应回放、真网读取样本与桌面导入通过，覆盖范围及未验证项见仓库 docs 发布记录。
@@ -274,15 +274,6 @@ class CopyManga extends ComicSource {
             type: "multiPageComicList",
             optionList: [
                 {
-                    label: "题材",
-                    type: "select",
-                    options: ["-全部"].concat(
-                        Object.keys(CopyManga.category_param_dict)
-                            .filter(k => k !== "全部")
-                            .map(k => `${k}-${k}`)
-                    ),
-                },
-                {
                     label: "排序",
                     type: "select",
                     options: [
@@ -291,6 +282,15 @@ class CopyManga extends ComicSource {
                         "*popular-热度倒序",
                         "popular-热度正序",
                     ],
+                },
+                {
+                    label: "题材",
+                    type: "select",
+                    options: ["-全部"].concat(
+                        Object.keys(CopyManga.category_param_dict)
+                            .filter(k => k !== "全部")
+                            .map(k => `${k}-${k}`)
+                    ),
                 },
                 {
                     label: "类型",
@@ -307,8 +307,8 @@ class CopyManga extends ComicSource {
             load: async (page, options, filters) => {
                 filters = filters || {};
                 options = options || [];
-                let themeName = filters["题材"] ?? options[0] ?? "";
-                let orderingRaw = filters["排序"] ?? options[1] ?? "*datetime_updated";
+                let orderingRaw = filters["排序"] ?? options[0] ?? "*datetime_updated";
+                let themeName = filters["题材"] ?? options[1] ?? "";
                 let top = filters["类型"] ?? options[2] ?? "";
                 let theme = CopyManga.category_param_dict[themeName] || "";
                 let ordering = orderingRaw.replace("*", "-");
@@ -449,7 +449,7 @@ class CopyManga extends ComicSource {
                     param = CopyManga.category_param_dict[category] || "";
                 }
                 options = options.map(e => e.replace("*", "-"))
-                category_url = `${this.apiUrl}/api/v3/comics?limit=30&offset=${(page - 1) * 30}&ordering=${options[1]}&theme=${param}&top=${options[0]}`
+                category_url = `${this.apiUrl}/api/v3/comics?limit=30&offset=${(page - 1) * 30}&ordering=${options[0]}&theme=${param}&top=${options[1]}`
             }
             await this.throttle();
             let res = await Network.get(
@@ -517,6 +517,17 @@ class CopyManga extends ComicSource {
         },
         optionList: [
             {
+                label: "排序",
+                options: [
+                    "*datetime_updated-时间倒序",
+                    "datetime_updated-时间正序",
+                    "*popular-热度倒序",
+                    "popular-热度正序",
+                ],
+                notShowWhen: null,
+                showWhen: Object.keys(CopyManga.category_param_dict)
+            },
+            {
                 label: "类型",
                 options: [
                     "-全部",
@@ -524,17 +535,6 @@ class CopyManga extends ComicSource {
                     "korea-韩漫",
                     "west-美漫",
                     "finish-已完结"
-                ],
-                notShowWhen: null,
-                showWhen: Object.keys(CopyManga.category_param_dict)
-            },
-            {
-                label: "排序",
-                options: [
-                    "*datetime_updated-时间倒序",
-                    "datetime_updated-时间正序",
-                    "*popular-热度倒序",
-                    "popular-热度正序",
                 ],
                 notShowWhen: null,
                 showWhen: Object.keys(CopyManga.category_param_dict)

@@ -1,8 +1,8 @@
-﻿class ZeroByW33 extends ComicSource {
+class ZeroByW33 extends ComicSource {
 
     name = "zero搬运网"
     key = "zerobyw33"
-    version = "1.2.2"
+    version = "1.2.3"
     minAppVersion = "1.6.0"
     url = "https://cdn.jsdelivr.net/gh/meaninglesslyy/venera-configs@main/zerobyw33.js"
 
@@ -446,6 +446,13 @@
             optionList: [
                 { label: "文本搜索时下面的筛选会被忽略", type: "header" },
                 {
+                    label: "排序",
+                    type: "sort",
+                    options: ["最新上架", "人气", "收藏"],
+                    default: 0,
+                    defaultAsc: false,
+                },
+                {
                     label: "分类",
                     type: "select",
                     options: ["-全部"].concat(
@@ -467,23 +474,17 @@
                         "全生肉-全生肉",
                     ],
                 },
-                {
-                    label: "排序",
-                    type: "sort",
-                    options: ["最新上架", "人气", "收藏"],
-                    default: 0,
-                    defaultAsc: false,
-                },
             ],
             load: async (page, options, filters) => {
                 await this.ensureDomain()
                 filters = filters || {}
                 options = options || []
                 // 键名取筛选条件；没有筛选项时回退到位置参数。
-                let cate = filters["分类"] ?? options[0] ?? ""
-                let jindu = filters["进度"] ?? options[1] ?? ""
-                let shuxing = filters["性质"] ?? options[2] ?? ""
-                let sort = filters["排序"] ?? (options[3] ? options[3] + ":desc" : "0:desc")
+                let rawSort = filters["排序"] ?? options[1] ?? "0:desc"
+                let sort = String(rawSort).includes(":") ? String(rawSort) : String(rawSort) + ":desc"
+                let cate = filters["分类"] ?? options[2] ?? ""
+                let jindu = filters["进度"] ?? options[3] ?? ""
+                let shuxing = filters["性质"] ?? options[4] ?? ""
                 // 排序值形如 "1:desc"（下标:方向）。
                 let sortParts = String(sort).split(":")
                 let sortIndex = parseInt(sortParts[0], 10)
@@ -648,7 +649,7 @@
             return new ComicDetails({
                 id, title, cover, description: desc,
                 tags: tagMap,
-                chapters,
+                chapters: { "每一话": chapters },
             })
         },
 

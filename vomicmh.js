@@ -13,7 +13,7 @@
 class VomicPlus extends ComicSource {
     name = "vomic漫+"
     key = "vomicmh"
-    version = "1.1.3"
+    version = "1.1.4"
     minAppVersion = "1.6.0"
     url = "https://vomicmh.com"
 
@@ -135,7 +135,7 @@ class VomicPlus extends ComicSource {
         options = options || []
         let params = {}
         // 分类：默认 "0"（全部）
-        let category = filters["分类"] !== undefined ? filters["分类"] : options[0]
+        let category = filters["分类"] !== undefined ? filters["分类"] : options[2]
         if (category && category !== "0") {
             params["cat_id"] = category
         }
@@ -143,12 +143,12 @@ class VomicPlus extends ComicSource {
         let sort = filters["排序"] !== undefined ? filters["排序"] : options[1]
         params["sort"] = sort || "process_at"
         // 状态：默认空（全部）
-        let status = filters["状态"] !== undefined ? filters["状态"] : options[2]
+        let status = filters["状态"] !== undefined ? filters["状态"] : options[3]
         if (status) {
             params["process"] = status
         }
         // 来源：默认 "全部"
-        let creativity = filters["来源"] !== undefined ? filters["来源"] : options[3]
+        let creativity = filters["来源"] !== undefined ? filters["来源"] : options[4]
         params["creativity"] = creativity || "全部"
         return params
     }
@@ -160,18 +160,18 @@ class VomicPlus extends ComicSource {
             optionList: [
                 { label: "有搜索关键字时，下面的筛选项会被忽略", type: "header" },
                 {
+                    label: "排序",
+                    type: "select",
+                    options: ["process_at-最新", "hot_value-最热"],
+                    default: "process_at",
+                },
+                {
                     label: "分类",
                     type: "select",
                     options: [["0", "全部"]]
                         .concat(VomicPlus.categories)
                         .map(item => `${item[0]}-${item[1]}`),
                     default: "0",
-                },
-                {
-                    label: "排序",
-                    type: "select",
-                    options: ["process_at-最新", "hot_value-最热"],
-                    default: "process_at",
                 },
                 {
                     label: "状态",
@@ -216,7 +216,7 @@ class VomicPlus extends ComicSource {
 
     categoryComics = {
         load: async (category, param, options, page) => {
-            let params = this.filterParams({}, options)
+            let params = this.filterParams({ "排序": options[0], "状态": options[1] }, options)
             if (param) {
                 params["cat_id"] = String(param)
             }
@@ -303,9 +303,8 @@ class VomicPlus extends ComicSource {
             // 接口按 sort 倒序返回（12, 11, 10 ... 1），未排序直接插入 Map 会
             // 让目录整个反过来；这里按 sort 升序排好再插入。sort 缺失时退回
             // 到原数组倒序（接口固定倒序，倒过来即正序）。
-            let chapters = new Map()
+            let chapters = {}
             let groups = data["chapter_list"] || []
-            let entries = []
             for (let group of groups) {
                 let values = group["values"] || []
                 let ordered = []
@@ -318,17 +317,16 @@ class VomicPlus extends ComicSource {
                 } else {
                     ordered = values.slice().reverse()
                 }
+                let groupName = String(
+                    group["name"] || (ordered[0] && ordered[0]["group_name"]) || ""
+                ).trim() || "每一话"
+                if (!chapters[groupName]) {
+                    chapters[groupName] = new Map()
+                }
                 for (let chapter of ordered) {
-                    entries.push(chapter)
+                    let name = String(chapter["name"] || "")
+                    chapters[groupName].set(String(chapter["id"]), name || String(chapter["id"]))
                 }
-            }
-            for (let chapter of entries) {
-                let name = String(chapter["name"] || "")
-                let groupName = chapter["group_name"] || ""
-                if (groupName.length > 0 && groupName !== "正篇") {
-                    name = `${groupName}-${name}`
-                }
-                chapters.set(String(chapter["id"]), name)
             }
             return {
                 title: data["name"],

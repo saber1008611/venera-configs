@@ -4,7 +4,7 @@
     "fileName": "copy_manga.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/copy_manga.js",
     "key": "copy_manga",
-    "version": "1.7.3",
+    "version": "1.7.4",
     "description": "新版拷贝漫画源，支持发现页与分类页筛选（排序 / 题材 / 地区 / 状态）；自动处理设备指纹与线路"
   },
   {
@@ -12,7 +12,7 @@
     "fileName": "copy_manga_hot.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/copy_manga_hot.js",
     "key": "copy_manga_hot",
-    "version": "1.6.0",
+    "version": "1.6.1",
     "description": "旧版拷贝漫画（保留拷贝 + 热辣双线路），支持发现页筛选；拷贝触发防盗版时自动切到热辣线路"
   },
   {
@@ -20,31 +20,31 @@
     "fileName": "manga_dex.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/manga_dex.js",
     "key": "manga_dex",
-    "version": "1.2.0",
-    "description": "章节按所选语言筛选，列表只显示有该语言可读章节的作品，不列官方外链章节；探索 / 分类 / 搜索支持排序、受众、原文语言、连载状态、内容分级、年份、标签筛选；图片与接口使用非浏览器 UA（MangaDex 对浏览器 UA 返回 403）"
+    "version": "1.2.1",
+    "description": "章节按所选语言筛选，列表只显示有该语言可读章节的作品，不列官方外链章节；探索 / 分类 / 搜索支持排序、受众、原文语言、连载状态、内容分级、年份、标签筛选；图片与接口使用非浏览器 UA（MangaDex 对浏览器 UA 返回 403）；章节按单行本卷/每一话分组"
   },
   {
     "name": "禁漫天堂",
     "fileName": "jm.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/jm.js",
     "key": "jm",
-    "version": "1.4.5",
-    "description": "自动从官方加密域名表获取最新线路；失败线路冷却 5 分钟后再试；图片线路默认用服务端自动档（原默认的腾讯云线路实测最慢，慢约一倍），可在源设置里固定图源1~4；旧记录里的图片地址会自动改写到当前线路；旧版遗留的 undefined 封面 key 自动修复"
+    "version": "1.4.6",
+    "description": "自动从官方加密域名表获取最新线路；失败线路冷却 5 分钟后再试；图片线路默认用服务端自动档（原默认的腾讯云线路实测最慢，慢约一倍），可在源设置里固定图源1~4；旧记录里的图片地址会自动改写到当前线路；旧版遗留的 undefined 封面 key 自动修复；章节按每一话分组"
   },
   {
     "name": "紳士漫畫",
     "fileName": "wnacg.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/wnacg.js",
     "key": "wnacg",
-    "version": "1.1.2",
-    "description": "需要 HTTP/3 才能访问（客户端已内置回退）；发现页支持排序 / 分类；列表显示单话页数或多话话数"
+    "version": "1.1.3",
+    "description": "需要 HTTP/3 才能访问（客户端已内置回退）；发现页支持排序 / 分类；列表显示单话页数或多话话数；章节按每一话分组"
   },
   {
     "name": "再漫画",
     "fileName": "zaimanhua.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/zaimanhua.js",
     "key": "zaimanhua",
-    "version": "1.0.5",
+    "version": "1.0.6",
     "description": "发现页支持排序 / 题材 / 状态 / 地区筛选"
   },
   {
@@ -52,39 +52,39 @@
     "fileName": "zerobyw33.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/zerobyw33.js",
     "key": "zerobyw33",
-    "version": "1.2.2",
-    "description": "图片走主站 SNI + Host 头；请求失败自动重试并切换线路"
+    "version": "1.2.3",
+    "description": "图片走主站 SNI + Host 头；请求失败自动重试并切换线路；章节按每一话分组"
   },
   {
     "name": "Komiic",
     "fileName": "komiic.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/komiic.js",
     "key": "komiic",
-    "version": "1.0.0",
-    "description": "GraphQL 接口；封面跟随线路改写；发现页与分类页支持排序 / 类型筛选"
+    "version": "1.0.1",
+    "description": "GraphQL 接口；封面跟随线路改写；发现页与分类页支持排序 / 类型筛选；章节按每一话/单行本分组"
   },
   {
     "name": "vomic漫+",
     "fileName": "vomicmh.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/vomicmh.js",
     "key": "vomicmh",
-    "version": "1.1.3",
-    "description": "移植 Mihon 的 zh.vomicmh v1.4.4（Apache-2.0）；直连国内 API http://43.143.245.32/pics，无签名；登录 token 取自响应顶层；章节内容需要登录后读取；列表显示话数"
+    "version": "1.1.4",
+    "description": "移植 Mihon 的 zh.vomicmh v1.4.4（Apache-2.0）；直连国内 API http://43.143.245.32/pics，无签名；登录 token 取自响应顶层；章节内容需要登录后读取；列表显示话数；章节按接口分组显示"
   },
   {
     "name": "哔咔漫画",
     "fileName": "picacomic.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/picacomic.js",
     "key": "picacomic",
-    "version": "1.0.1",
-    "description": "走 go2778 线路，需要登录；封面和章节图统一走 go2778 镜像，避免 storage-b.picacomic.com 污染导致详情页封面消失；发现页支持排序 / 类型 / 榜单 / 只看收藏"
+    "version": "1.0.2",
+    "description": "走 go2778 线路，需要登录；封面和章节图统一走 go2778 镜像，避免 storage-b.picacomic.com 污染导致详情页封面消失；发现页支持排序 / 类型 / 榜单 / 只看收藏；章节按每一话分组"
   },
   {
     "name": "栗子漫画",
     "fileName": "lizimh.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/lizimh.js",
     "key": "lizimh",
-    "version": "1.2.6",
-    "description": "支持发现页与分类页筛选（排序 / 题材 / 地区 / 状态）"
+    "version": "1.2.7",
+    "description": "支持发现页与分类页筛选（排序 / 题材 / 地区 / 状态）；章节按每一话/番外及其他/单行本分组"
   }
 ]
