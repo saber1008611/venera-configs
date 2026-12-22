@@ -76,8 +76,8 @@
     "fileName": "picacomic.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/picacomic.js",
     "key": "picacomic",
-    "version": "1.0.2",
-    "description": "走 go2778 线路，需要登录；封面和章节图统一走 go2778 镜像，避免 storage-b.picacomic.com 污染导致详情页封面消失；发现页支持排序 / 类型 / 榜单 / 只看收藏；章节按每一话分组"
+    "version": "1.0.3",
+    "description": "走 go2778 线路，需要登录；封面和章节图统一走 go2778 镜像，避免 storage-b.picacomic.com 污染导致详情页封面消失；发现页支持排序 / 类型 / 榜单 / 只看收藏；搜索结果自动补齐页数 / 话数；章节按每一话分组"
   },
   {
     "name": "栗子漫画",

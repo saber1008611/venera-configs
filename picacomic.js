@@ -16,7 +16,7 @@ class Picacomic extends ComicSource {
 
     key = "picacomic"
 
-    version = "1.0.2"
+    version = "1.0.3"
 
     minAppVersion = "1.6.0"
 
@@ -222,13 +222,16 @@ class Picacomic extends ComicSource {
                 tags.push(tag)
             }
         }
+        let pagesCount = comic["pagesCount"]
+        let epsCount = comic["epsCount"]
+        let hasCounts = typeof pagesCount === "number" && typeof epsCount === "number"
         return {
             id: comic["_id"],
             title: comic["title"],
             subTitle: author || "",
             cover: cover,
             tags: tags,
-            description: `${comic["pagesCount"] || 0} 页 · ${comic["epsCount"] || 0} 话`,
+            description: hasCounts ? `${pagesCount} 页 · ${epsCount} 话` : "",
         }
     }
 
@@ -240,6 +243,43 @@ class Picacomic extends ComicSource {
             comics: docs.map(Picacomic.toComic),
             maxPage: comics["pages"] || 1,
         }
+    }
+
+    /// 搜索接口不返回页数/话数，逐条从详情补齐；失败时保留原条目
+    static async fillCounts(docs, fetchDetail, concurrency = 6) {
+        let next = 0
+        let worker = async () => {
+            while (true) {
+                let index = next
+                next += 1
+                if (index >= docs.length) {
+                    return
+                }
+                let doc = docs[index]
+                if (!doc || !doc["_id"]) {
+                    continue
+                }
+                if (typeof doc["pagesCount"] === "number" && typeof doc["epsCount"] === "number") {
+                    continue
+                }
+                try {
+                    let detail = await fetchDetail(doc["_id"])
+                    let comic = detail && detail["comic"] ? detail["comic"] : {}
+                    if (typeof comic["pagesCount"] === "number" && typeof comic["epsCount"] === "number") {
+                        doc["pagesCount"] = comic["pagesCount"]
+                        doc["epsCount"] = comic["epsCount"]
+                    }
+                } catch (e) {
+                    // 单条详情失败不影响其它搜索结果
+                }
+            }
+        }
+        let workers = []
+        let count = Math.min(concurrency, docs.length)
+        for (let i = 0; i < count; i++) {
+            workers.push(worker())
+        }
+        await Promise.all(workers)
     }
 
     /// 榜单路径（与 Mihon 的 RankFilter 一致）
@@ -363,6 +403,8 @@ class Picacomic extends ComicSource {
                 "POST",
                 JSON.stringify({ keyword: keyword, sort: sort })
             )
+            let docs = ((data["comics"] || {})["docs"] || []).slice()
+            await Picacomic.fillCounts(docs, (id) => this.request(`/comics/${id}`))
             return Picacomic.parsePagedList(data)
         },
         optionList: [
