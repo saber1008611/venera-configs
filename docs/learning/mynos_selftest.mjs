@@ -131,69 +131,275 @@ async function step(name, fn) {
     }
 }
 
+// ---------- 2.1 发现页（单页：推荐频道） ----------
 await step("search 一人之下", async () => {
     const r = await inst.search.load("一人之下", 1, [], {});
     if (!r.comics.length || r.comics.length > 10) throw new Error("unexpected count " + r.comics.length);
     return "count=" + r.comics.length + " first=" + r.comics[0].title + " id=" + r.comics[0].id;
 });
 
-await step("推荐-男生 p1", async () => {
-    const r = await inst.explore[0].load(1, [], { "频道": "nansheng" });
+await step("发现页只有 1 个 explore，且 title 仍为历史已登记的「推荐」", async () => {
+    if (!Array.isArray(inst.explore) || inst.explore.length !== 1) throw new Error("explore.length=" + (inst.explore && inst.explore.length));
+    if (inst.explore[0].title !== "推荐") throw new Error("title=" + inst.explore[0].title);
+    if (inst.category.title !== "喵诺斯漫画") throw new Error("category.title=" + inst.category.title);
+    return "explore=[" + inst.explore[0].title + "] category.title=" + inst.category.title;
+});
+
+await step("发现页-推荐-男生频道 p1（filters 映射）", async () => {
+    const r = await inst.explore[0].load(1, ["nansheng"], { "频道": "nansheng" });
     if (r.comics.length !== 15 || r.maxPage < 2) throw new Error("len=" + r.comics.length + " maxPage=" + r.maxPage);
     return "len=15 maxPage=" + r.maxPage + " first=" + r.comics[0].title;
 });
-await step("推荐-耽美 p1 (options 回退)", async () => {
+await step("发现页-推荐-耽美频道 p1（options 位置回退）", async () => {
     const r = await inst.explore[0].load(1, ["danmei"], {});
     if (!r.comics.length) throw new Error("empty");
     return "len=" + r.comics.length + " maxPage=" + r.maxPage + " first=" + r.comics[0].title;
 });
-await step("推荐-韩漫 p1", async () => {
-    const r = await inst.explore[0].load(1, [], { "频道": "hanman" });
+await step("发现页-推荐-韩漫频道 p1（显示名兜底）", async () => {
+    const r = await inst.explore[0].load(1, [], { "频道": "韩漫" });
     if (!r.comics.length) throw new Error("empty");
-    return "len=" + r.comics.length + " first=" + r.comics[0].title;
+    return "len=" + r.comics.length + " maxPage=" + r.maxPage + " first=" + r.comics[0].title;
 });
 
-const lib = async (f, page) => inst.explore[1].load(page || 1, [], f);
-await step("书库-默认(update/all)", async () => {
-    const r = await lib({ "排序": "update", "分类": "all", "标签": "all", "地区": "all", "状态": "all" });
-    if (r.comics.length !== 15) throw new Error("len=" + r.comics.length);
-    return "len=15 maxPage=" + r.maxPage;
-});
-await step("书库-分类=恋爱(e0b74897)", async () => {
-    const r = await lib({ "排序": "debut", "分类": "e0b74897", "标签": "all", "地区": "all", "状态": "all" });
-    if (!r.comics.length) throw new Error("empty");
-    return "len=" + r.comics.length + " sample=" + r.comics[0].title + " tags=" + JSON.stringify(r.comics[0].tags);
-});
-await step("书库-标签=恋爱(e0b74897)", async () => {
-    const r = await lib({ "排序": "score", "分类": "all", "标签": "e0b74897", "地区": "all", "状态": "all" });
-    if (!r.comics.length) throw new Error("empty");
-    return "len=" + r.comics.length + " sample=" + r.comics[0].title + " tags=" + JSON.stringify(r.comics[0].tags);
-});
-await step("书库-地区=cn 状态=finished", async () => {
-    const r = await lib({ "排序": "update", "分类": "all", "标签": "all", "地区": "cn", "状态": "finished" });
-    if (!r.comics.length) throw new Error("empty");
-    return "len=" + r.comics.length + " sample=" + r.comics[0].title;
-});
-await step("书库-地区=jp 状态=serialize 分类=热血(33137433)", async () => {
-    const r = await lib({ "排序": "score", "分类": "33137433", "标签": "all", "地区": "jp", "状态": "serialize" });
-    return "len=" + r.comics.length + (r.comics[0] ? " sample=" + r.comics[0].title + " tags=" + JSON.stringify(r.comics[0].tags) : "");
-});
-await step("书库-p2(update/all)", async () => {
-    const r = await lib({ "排序": "update", "分类": "all", "标签": "all", "地区": "all", "状态": "all" }, 2);
-    if (r.comics.length !== 15) throw new Error("len=" + r.comics.length);
-    return "len=15 maxPage=" + r.maxPage + " first=" + r.comics[0].title;
+// ---------- 2.2 分类页 / categoryComics 结构（模拟 VeneraX CategoryComicsPage） ----------
+// 与 VeneraX 4.40.38 的 findData / resetOptionsValue 完全同规则：
+//   groups = optionList 中 notShowWhen 不含 category、且 showWhen 为 null 或含 category 的项；
+//   options = 每个可见组选中的 key（默认取该组 options 的第一个 key）。
+function visibleGroups(category) {
+    return inst.categoryComics.optionList.filter(g => {
+        if (Array.isArray(g.notShowWhen) && g.notShowWhen.includes(category)) return false;
+        if (g.showWhen !== undefined && g.showWhen !== null) return g.showWhen.includes(category);
+        return true;
+    });
+}
+function groupKeys(g) {
+    return g.options.map(s => s.slice(0, s.indexOf("-")));
+}
+function pickOptions(category, picks) {
+    picks = picks || {};
+    const groups = visibleGroups(category);
+    const options = groups.map(g => {
+        if (Object.prototype.hasOwnProperty.call(picks, g.label)) {
+            const k = picks[g.label];
+            if (!groupKeys(g).includes(k)) throw new Error("选项 " + picks[g.label] + " 不在分类「" + category + "」的可见分组 " + g.label + " 中");
+            return k;
+        }
+        return groupKeys(g)[0];
+    });
+    return { groups, options };
+}
+async function cat(category, param, picks, page, mustNonEmpty) {
+    const { groups, options } = pickOptions(category, picks);
+    const orig = inst.apiGet;
+    let captured = null;
+    inst.apiGet = async function (p) { captured = p; return await orig.call(this, p); };
+    let r;
+    try {
+        r = await inst.categoryComics.load(category, param, options, page || 1);
+    } finally {
+        inst.apiGet = orig;
+    }
+    if (!r || !Array.isArray(r.comics) || typeof r.maxPage !== "number") throw new Error("返回结构错误: " + JSON.stringify(r).slice(0, 120));
+    if (mustNonEmpty !== false && r.comics.length === 0) throw new Error("接口返回 0 条: " + captured + " groups=" + groups.map(g => g.label).join(","));
+    return { r, groups, options, path: captured };
+}
+
+await step("分类页 parts：所有 categories/categoryParams 对齐且 label 全局唯一", async () => {
+    const parts = inst.category.parts;
+    if (!Array.isArray(parts) || parts.length !== 5) throw new Error("parts.length=" + (parts && parts.length));
+    const labels = new Set();
+    for (const p of parts) {
+        if (p.type !== "fixed" || p.itemType !== "category") throw new Error("part 类型错误 " + p.name);
+        if (p.categories.length !== p.categoryParams.length || p.categories.length === 0) throw new Error("part " + p.name + " 长度不一致");
+        for (let i = 0; i < p.categories.length; i++) {
+            if (labels.has(p.categories[i])) throw new Error("label 重复: " + p.categories[i]);
+            labels.add(p.categories[i]);
+            if (!/^(home|lib|region|state|feed):[a-z0-9]+$/.test(p.categoryParams[i])) throw new Error("param 格式错误 " + p.categoryParams[i]);
+        }
+    }
+    return parts.map(p => p.name + "(" + p.categories.length + ")").join(" / ");
 });
 
-await step("更新-最近更新 p1", async () => {
-    const r = await inst.explore[2].load(1, [], { "列表": "update" });
-    if (r.comics.length !== 15) throw new Error("len=" + r.comics.length);
-    return "len=15 maxPage=" + r.maxPage + " first=" + r.comics[0].title + " sub=" + r.comics[0].subTitle;
+await step("筛选 optionList：分组/选项 key/显示值与接口参数一致", async () => {
+    const gs = inst.categoryComics.optionList;
+    if (gs.length !== 5) throw new Error("分组数=" + gs.length);
+    const expectNames = ["分类", "标签", "地区", "状态", "排序"];
+    const expectCounts = [20, 45, 4, 3, 3]; // 包含 all-* 的「全部」项
+    const allowLabels = new Set(inst.category.parts.flatMap(p => p.categories));
+    const allKeys = new Set();
+    for (let i = 0; i < gs.length; i++) {
+        const g = gs[i];
+        if (g.label !== expectNames[i]) throw new Error("第 " + i + " 组 label=" + g.label);
+        if (g.options.length !== expectCounts[i]) throw new Error(g.label + " 选项数=" + g.options.length + " 期望=" + expectCounts[i]);
+        if (g.label !== "排序" && g.options[0] !== "all-" + g.options[0].slice(4)) throw new Error("首项不是 all: " + g.options[0]);
+        if (g.label === "排序" && g.options[0] !== "update-最近更新") throw new Error("排序首项不是 update: " + g.options[0]);
+        const keys = new Set();
+        for (const s of g.options) {
+            const cut = s.indexOf("-");
+            const k = s.slice(0, cut), v = s.slice(cut + 1);
+            if (cut <= 0 || !k || !v) throw new Error("选项格式错误: " + s);
+            if (keys.has(k)) throw new Error(g.label + " key 重复: " + k);
+            keys.add(k);
+            if (!/^[a-z0-9]+$/.test(k)) throw new Error(g.label + " key 非接口格式: " + k);
+            if (v.includes("-")) throw new Error("显示值包含 '-' 会被接口拆错: " + s);
+        }
+        if (!Array.isArray(g.showWhen) || g.showWhen.length === 0) throw new Error(g.label + " 缺少 showWhen");
+        for (const l of g.showWhen) if (!allowLabels.has(l)) throw new Error(g.label + ".showWhen 引用了不存在的分类标签: " + l);
+        allKeys.add(g.label + ":" + [...keys].join(","));
+    }
+    const byName = Object.fromEntries(gs.map(g => [g.label, g]));
+    if (byName["地区"].options.join("|") !== "all-全部|cn-国漫|jp-日漫|kr-韩漫") throw new Error("地区选项错误");
+    if (byName["状态"].options.join("|") !== "all-全部|serialize-连载中|finished-已完结") throw new Error("状态选项错误");
+    if (byName["排序"].options.join("|") !== "update-最近更新|debut-最新上架|score-评分最高") throw new Error("排序选项错误");
+    return gs.map(g => g.label + "=" + g.options.length + "项/" + g.showWhen.length + "个分类可见").join(" / ");
 });
-await step("更新-最新上架 p1", async () => {
-    const r = await inst.explore[2].load(1, [], { "列表": "new" });
-    if (r.comics.length !== 15) throw new Error("len=" + r.comics.length);
-    return "len=15 maxPage=" + r.maxPage + " first=" + r.comics[0].title;
+
+await step("筛选可见性矩阵（showWhen）：各分类看到的选项组正确", async () => {
+    const vis = l => visibleGroups(l).map(g => g.label).join(",");
+    const expect = [
+        ["男生频道", ""], ["女生频道", ""], ["冒险频道", ""], ["耽美频道", ""], ["韩漫频道", ""], ["日漫频道", ""],
+        ["全部漫画", "分类,标签,地区,状态,排序"], ["恋爱", "标签,地区,状态,排序"], ["科幻", "标签,地区,状态,排序"],
+        ["全部地区", "分类,标签,地区,状态,排序"], ["国漫", "分类,标签,状态,排序"], ["日漫", "分类,标签,状态,排序"], ["韩漫", "分类,标签,状态,排序"],
+        ["全部状态", "分类,标签,地区,状态,排序"], ["连载中", "分类,标签,地区,排序"], ["已完结", "分类,标签,地区,排序"],
+        ["最近更新", ""], ["最新上架", ""],
+    ];
+    for (const [label, want] of expect) {
+        const got = vis(label);
+        if (got !== want) throw new Error("分类「" + label + "」可见组=" + got + "，期望=" + want);
+    }
+    // 每个分组的默认选中值必须是该组第一个 key
+    const p = pickOptions("全部漫画", {});
+    const defKeys = p.groups.map((g, i) => p.options[i]);
+    if (defKeys.join(",") !== "all,all,all,all,update") throw new Error("默认选中=" + defKeys.join(","));
+    return "18 个分类标签的可见分组全部符合预期；默认选中=" + defKeys.join(",");
 });
+
+// ---------- 2.3 分类页各栏目（真实调用 categoryComics.load） ----------
+const LIB_DEFAULT = "all/all/all/all/update/1.bc";
+const homeChecks = [
+    ["男生频道", "home:nansheng", "api.nansheng"], // 第三项仅用于提示，不参与比较
+    ["女生频道", "home:nvsheng"], ["冒险频道", "home:maoxian"], ["耽美频道", "home:danmei"],
+    ["韩漫频道", "home:hanman"], ["日漫频道", "home:riman"],
+];
+for (const [label, param] of homeChecks) {
+    const chan = param.slice(5);
+    await step("分类-推荐频道「" + label + "」", async () => {
+        const x = await cat(label, param, {}, 1, true);
+        const want = "/api/content/item/home/" + chan + "/1.bc";
+        if (x.path !== want) throw new Error("请求路径=" + x.path + " 期望=" + want);
+        if (x.options.length !== 0) throw new Error("频道不应带筛选 options=" + JSON.stringify(x.options));
+        return "len=" + x.r.comics.length + " maxPage=" + x.r.maxPage + " first=" + x.r.comics[0].title + " path=" + x.path;
+    });
+}
+
+await step("分类-「全部漫画」默认筛选", async () => {
+    const x = await cat("全部漫画", "lib:all", {}, 1);
+    if (x.path !== "/api/library/list/comic/" + LIB_DEFAULT) throw new Error("path=" + x.path);
+    if (x.r.comics.length !== 15) throw new Error("len=" + x.r.comics.length);
+    if (x.options.join(",") !== "all,all,all,all,update") throw new Error("options=" + x.options.join(","));
+    return "len=15 maxPage=" + x.r.maxPage + " first=" + x.r.comics[0].title;
+});
+await step("分类-「全部漫画」分页 p2 与 p1 不同", async () => {
+    const p1 = await inst.categoryComics.load("全部漫画", "lib:all", ["all", "all", "all", "all", "update"], 1);
+    const x = await cat("全部漫画", "lib:all", {}, 2);
+    if (x.path !== "/api/library/list/comic/all/all/all/all/update/2.bc") throw new Error("path=" + x.path);
+    if (!x.r.comics.length || x.r.comics[0].id === p1.comics[0].id) throw new Error("p2 与 p1 首页相同");
+    return "len=" + x.r.comics.length + " maxPage=" + x.r.maxPage + " first=" + x.r.comics[0].title;
+});
+await step("分类-「全部漫画」多选项组合：分类=热血 标签=奇幻? 等映射正确", async () => {
+    // 可见组顺序 分类,标签,地区,状态,排序；取 key 而非显示值
+    const picks = { "分类": "33137433", "标签": "9edeacbe", "地区": "jp", "状态": "serialize", "排序": "score" };
+    const x = await cat("全部漫画", "lib:all", picks, 1, false);
+    const want = "/api/library/list/comic/33137433/9edeacbe/jp/serialize/score/1.bc";
+    if (x.path !== want) throw new Error("path=" + x.path + " 期望=" + want);
+    return "len=" + x.r.comics.length + " maxPage=" + x.r.maxPage + (x.r.comics[0] ? " first=" + x.r.comics[0].title : " (接口该组合无结果，仅验证参数)");
+});
+await step("分类-「全部漫画」标签=恋爱 + 地区=国漫 + 状态=完结 + 排序=评分", async () => {
+    const x = await cat("全部漫画", "lib:all", { "标签": "e0b74897", "地区": "cn", "状态": "finished", "排序": "score" }, 1, false);
+    if (x.path !== "/api/library/list/comic/all/e0b74897/cn/finished/score/1.bc") throw new Error("path=" + x.path);
+    return "len=" + x.r.comics.length + (x.r.comics[0] ? " first=" + x.r.comics[0].title + " tags=" + JSON.stringify(x.r.comics[0].tags) : "");
+});
+
+let presetsReport = [];
+for (const p of inst.category.parts) {
+    if (["推荐频道", "更新列表"].includes(p.name)) continue;
+    for (let i = 0; i < p.categories.length; i++) {
+        const label = p.categories[i], param = p.categoryParams[i];
+        if (["全部漫画"].includes(label)) continue; // 已单独测试
+        await step("分类预设「" + label + "」(" + param + ")", async () => {
+            const x = await cat(label, param, {}, 1, true);
+            if (!x.path.startsWith("/api/library/list/comic/")) throw new Error("path=" + x.path);
+            const kind = param.split(":")[0], arg = param.split(":")[1];
+            const seg = x.path.split("/");
+            // /api/library/list/comic/{cat}/{tag}/{region}/{state}/{sort}/{page}.bc -> ["",api,library,list,comic,cat,tag,region,state,sort,page.bc]
+            const got = { cat: seg[5], tag: seg[6], region: seg[7], state: seg[8], sort: seg[9], page: seg[10] };
+            const want = { cat: "all", tag: "all", region: "all", state: "all", sort: "update", page: "1.bc" };
+            if (kind === "lib") want.cat = arg;
+            if (kind === "region") want.region = arg;
+            if (kind === "state") want.state = arg;
+            if (kind === "tag") want.tag = arg;
+            if (kind === "sort") want.sort = arg;
+            for (const k of Object.keys(want)) if (got[k] !== want[k]) throw new Error("路径段 " + k + "=" + got[k] + " 期望=" + want[k] + " path=" + x.path);
+            // 预设对应的维度不应再出现在可见筛选项里（全部*除外：全部地区/全部状态显示自身下拉）
+            const visNames = x.groups.map(g => g.label);
+            if (kind === "lib" && visNames.includes("分类")) throw new Error("题材预设仍显示分类下拉: " + visNames.join(","));
+            if (kind === "region" && arg !== "all" && visNames.includes("地区")) throw new Error("地区预设仍显示地区下拉");
+            if (kind === "state" && arg !== "all" && visNames.includes("状态")) throw new Error("状态预设仍显示状态下拉");
+            if (arg !== "all") presetsReport.push(label + ":" + x.r.comics.length);
+            return "len=" + x.r.comics.length + " maxPage=" + x.r.maxPage + " first=" + x.r.comics[0].title + " groups=[" + visNames.join(",") + "]";
+        });
+    }
+}
+
+await step("分类-「热血」(lib:33137433) 叠加 标签/地区/状态/排序 选项", async () => {
+    // 可见组: 标签,地区,状态,排序
+    const x = await cat("热血", "lib:33137433", { "地区": "jp", "状态": "serialize", "排序": "score", "标签": "all" }, 1, false);
+    const want = "/api/library/list/comic/33137433/all/jp/serialize/score/1.bc";
+    if (x.path !== want) throw new Error("path=" + x.path + " 期望=" + want);
+    if (x.groups.map(g => g.label).join(",") !== "标签,地区,状态,排序") throw new Error("groups=" + x.groups.map(g => g.label).join(","));
+    return "len=" + x.r.comics.length + (x.r.comics[0] ? " first=" + x.r.comics[0].title : "");
+});
+await step("分类-「恋爱」(lib:e0b74897) 叠加 标签=奇幻 排序=最新上架", async () => {
+    const x = await cat("恋爱", "lib:e0b74897", { "标签": "9edeacbe", "排序": "debut" }, 1, false);
+    if (x.path !== "/api/library/list/comic/e0b74897/9edeacbe/all/all/debut/1.bc") throw new Error("path=" + x.path);
+    return "len=" + x.r.comics.length + (x.r.comics[0] ? " first=" + x.r.comics[0].title : "");
+});
+await step("分类-「国漫」(region:cn) 叠加 分类=都市 状态=连载中", async () => {
+    // 可见组: 分类,标签,状态,排序
+    const x = await cat("国漫", "region:cn", { "分类": "2e80c8b3", "状态": "serialize", "排序": "debut" }, 1, false);
+    if (x.path !== "/api/library/list/comic/2e80c8b3/all/cn/serialize/debut/1.bc") throw new Error("path=" + x.path);
+    if (x.groups.map(g => g.label).join(",") !== "分类,标签,状态,排序") throw new Error("groups=" + x.groups.map(g => g.label).join(","));
+    return "len=" + x.r.comics.length + (x.r.comics[0] ? " first=" + x.r.comics[0].title : "");
+});
+await step("分类-「已完结」(state:finished) 叠加 地区=日漫 标签=恋爱", async () => {
+    // 可见组: 分类,标签,地区,排序
+    const x = await cat("已完结", "state:finished", { "地区": "jp", "标签": "e0b74897", "排序": "score" }, 1, false);
+    if (x.path !== "/api/library/list/comic/all/e0b74897/jp/finished/score/1.bc") throw new Error("path=" + x.path);
+    if (x.groups.map(g => g.label).join(",") !== "分类,标签,地区,排序") throw new Error("groups=" + x.groups.map(g => g.label).join(","));
+    return "len=" + x.r.comics.length + (x.r.comics[0] ? " first=" + x.r.comics[0].title : "");
+});
+
+await step("分类-更新列表「最近更新」(feed:update)", async () => {
+    const x = await cat("最近更新", "feed:update", {}, 1, true);
+    if (x.path !== "/api/content/update/page/1.bc") throw new Error("path=" + x.path);
+    if (x.r.comics.length !== 15) throw new Error("len=" + x.r.comics.length);
+    if (x.options.length !== 0) throw new Error("更新列表不应带筛选");
+    return "len=15 maxPage=" + x.r.maxPage + " first=" + x.r.comics[0].title;
+});
+await step("分类-更新列表「最新上架」(feed:new)", async () => {
+    const x = await cat("最新上架", "feed:new", {}, 1, true);
+    if (x.path !== "/api/content/new/1.bc") throw new Error("path=" + x.path);
+    if (x.r.comics.length !== 15) throw new Error("len=" + x.r.comics.length);
+    return "len=15 maxPage=" + x.r.maxPage + " first=" + x.r.comics[0].title;
+});
+await step("分类-更新列表分页 p2", async () => {
+    const p1 = await cat("最近更新", "feed:update", {}, 1, true);
+    const x = await cat("最近更新", "feed:update", {}, 2, true);
+    if (x.path !== "/api/content/update/page/2.bc") throw new Error("path=" + x.path);
+    if (x.r.comics[0].id === p1.r.comics[0].id) throw new Error("p2 首条与 p1 相同");
+    return "len=" + x.r.comics.length + " maxPage=" + x.r.maxPage + " first=" + x.r.comics[0].title;
+});
+console.log("  [预设列表条数] " + presetsReport.join(" "));
 
 const CID = "fcd4a861cb76573ba725f05351f209f7";
 const EP = "eb59f319c907c7e85d16f5226d76b51a";

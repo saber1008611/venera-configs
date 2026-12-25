@@ -352,11 +352,14 @@ node docs\learning\source_lint.mjs (Get-ChildItem . -Filter *.js | Where-Object 
 ### 12.2 接口与筛选（已实测）
 
 - 主接口 `https://api.pttdak.com`，备用 `https://api.hotedge.org`；GET 失败或非 200 时在 `request()` 里轮换 host。请求头固定 `User-Agent: okhttp/4.10.0`，`Cache-Control: public,max-age=600`。
-- 发现页 3 个 `multiPageComicList`：
-  - **推荐**：频道 `nansheng/nvsheng/maoxian/danmei/hanman/riman` → `/api/content/item/home/{channel}/{page}.bc`；
-  - **书库**：排序 `update/debut/score` × 分类 20 项 × 标签 45 项 × 地区 `all/cn/jp/kr` × 状态 `all/serialize/finished` → `/api/library/list/comic/{cat}/{tag}/{region}/{serialize}/{sort}/{page}.bc`；
-  - **更新**：`update → /api/content/update/page/{page}.bc`，`new → /api/content/new/{page}.bc`。
-- 三个发现页的 `load(page, options, filters)` 都同时兼容 `filters[label]`（VeneraX 新式筛选值）和旧的 `options[i]` 回退；`optionList` 每项均带 `label`、`type: "select"`、`default` 和 `key-value` 形式的 `options`。
+- **页面结构（1.0.1 起；先按模板写了 3 个 explore，真机验证后按 VeneraX 的真实 UI 规则重做）**：
+  - `explore` 只保留 **1 页**「推荐」，页内用 `optionList` 的「频道」下拉筛 6 个频道 → `GET /api/content/item/home/{channel}/{page}.bc`，channel ∈ `nansheng/nvsheng/maoxian/danmei/hanman/riman`。
+  - 其余栏目全部放进 `category`（标题「喵诺斯漫画」）+ `categoryComics` 的分类页。`category.parts` 共 5 个 `fixed` 栏目：推荐频道（6 个，参数 `home:<channel>`）、书库分类（全部漫画 `lib:all` + 19 个题材 `lib:<code>`）、书库地区（全部地区 `region:all`、国漫 `region:cn`、日漫 `region:jp`、韩漫 `region:kr`）、连载状态（全部状态 `state:all`、连载中 `state:serialize`、已完结 `state:finished`）、更新列表（最近更新 `feed:update`、最新上架 `feed:new`）。每个栏目对象形如 `{name, type:"fixed", itemType:"category", categories:[label...], categoryParams:[param...]}`。
+  - `categoryComics.load(category, param, options, page)`：`param` 前缀 `home:` → 走推荐频道接口；`feed:` → `update` 走 `/api/content/update/page/{p}.bc`、`new` 走 `/api/content/new/{p}.bc`；`lib:/region:/state:` 走书库接口 `GET /api/library/list/comic/{cat}/{tag}/{region}/{serialize}/{sort}/{p}.bc`。先按 `param` 给 `lib/tag/region/state` 设预设（`lib:all` 即分类=all；具体题材 `lib:<code>` 即 cat=code；`region:cn` 即 region=cn；`state:serialize` 即 serialize；其它位默认 `all/all/all`，`sort` 默认 `update`），再用可见筛选组覆盖（`分类` 非 all 覆盖 cat、`标签` 非 all 覆盖 tag、`地区` 非 all 覆盖 region、`状态` 非 all 覆盖 serialize、`排序` 始终覆盖 sort），最后拼路径。分页 `maxPage`：响应 `n` 为真 → `page+1`；空结果且 `page>1` → `page-1`；否则 `page`（实测：全部漫画默认 15 条/页、`maxPage` 2→3 跨页；最新上架 15 条/页）。
+  - `categoryComics.optionList` 固定 5 组、顺序 `分类, 标签, 地区, 状态, 排序`；选项字符串 `key-显示值`，parser 按**第一个** `-` 拆（key 一律 `[a-z0-9]+`，显示值不能含 `-`）：分类 20 项（`all-全部分类` + 19 个题材 code-label）、标签 45 项（`all-全部标签` + 44 个标签）、地区 `all-全部/cn-国漫/jp-日漫/kr-韩漫`（4）、状态 `all-全部/serialize-连载中/finished-已完结`（3）、排序 `update-最近更新/debut-最新上架/score-评分最高`（3，**没有 all 项**，首项即 update）。
+  - `showWhen` 语义（VeneraX `CategoryComicsPage.findData`）：某组只有 `showWhen` 包含当前 `category` 标签时才显示；`notShowWhen` 包含则隐藏；未写 `showWhen` 视为始终显示。本源的矩阵：**全部漫画 / 全部地区 / 全部状态** → 5 组全显示（先选维度预设，再在页面里叠加改其它维度）；**具体题材**（恋爱、热血…）→ `标签, 地区, 状态, 排序`（隐藏分类）；**具体地区**（国漫/日漫/韩漫）→ `分类, 标签, 状态, 排序`（隐藏地区）；**具体状态**（连载中/已完结）→ `分类, 标签, 地区, 排序`（隐藏状态）；**推荐频道 / 更新列表** → 0 组。`showWhen` 很容易写反成「隐藏」，记牢是「只在」。
+  - 所有分类标签全局唯一：频道显示名带「频道」后缀（男生频道…日漫频道），题材如「恋爱」、地区「国漫」、状态「全部状态」、更新「最近更新」互不重名；optionList 的组 `label` 也与别处不冲突，才能让 VeneraX 按 label 找到筛选值。
+  - `load` 同时兼容新式 `filters[label]` 与旧式位置参数：发现页 `load(page, options, filters)`（`filters["频道"]` 优先 → 否则 `options[0]` → 否则按显示名反查 code → 默认 `nansheng`）；分类页 `load(category, param, options, page)` 的 `options` 是**可见组**选中 key 的数组，按 `inst.categoryComics.optionList.filter(g => (!g.notShowWhen || !g.notShowWhen.includes(category)) && (g.showWhen == null || g.showWhen.includes(category)))` 的顺序取，缺省取该组第一个 key；`page` 从 1 起。搜索仍为 `POST /api/search/keywords`（HPS1 v9 信封，不分页，`maxPage: 1`）。
 - 搜索 `POST /api/search/keywords`（HPS1 v9 信封）不分页：`maxPage: 1`；关键词为空直接返回空列表。
 - 详情调用 `/api/comic/details/{id}.bc`、`/api/comic/chapters/{id}.bc`、`/api/recommend/comic/{id}.bc` 三个接口合并；`loadEp` 调 `/api/comic/chapters/image/{epId}.bc`，`images` 按 `sort` 排序，用 `imageBaseUrl + accessUrl` 拼图链并把每张图的 `secretKey` 按 URL 记到 `_imgKeys`，供 `onImageLoad` 解密。
 - 分页规则：响应里 `n` 为真表示还有下一页，`maxPage = page + 1`；末页或空页返回 `maxPage = page`。
@@ -366,8 +369,8 @@ node docs\learning\source_lint.mjs (Get-ChildItem . -Filter *.js | Where-Object 
 - **先证明签名/加密真的被服务端校验**：改一个字节看服务端是否拒绝，再谈复刻是否正确；本次用 Frida + OkHttp 抓到的真请求、真响应逐一核对 `sig`、`jct/js/sig` 和图片密文。
 - **`minAppVersion = "1.6.0"`** 是本仓库带筛选新源统一使用的值；类里所有静态成员都应是 primitive 或方法（数组/对象放方法体内），避免个别引擎对静态字段初始化的兼容问题（本次 `HOSTS` 数组保留为静态字段，需真机验证；如有问题改为方法返回）。
 - **纯 JS 也可以跑得动这些算法**：BLAKE2s、ChaCha20、Poly1305、MD5/HMAC、AES 全部走 JS（AES 用引擎 `Convert.decryptAesEcb`），只依赖 `BigInt`、`Uint8Array` 与标准源 API，不依赖设备或额外安装。
-- **大文件或复杂逻辑用 Node 垫片先做真接口自测**：`docs/learning/mynos_selftest.mjs` 用 Node `https`/`zlib`/`node:crypto` 复刻 `_venera_.js` 的 `Network`/`Convert`，加载同一份 `mynos.js` 直接打真接口。本次 25 项断言全 PASS（离线 9 + 真接口 16），修复了开发中的三处真实问题：`sealBody` 误用了 JCT 的 4 参 `chachaXor`（应为 HPS 专用 `hpsXor`，导致 `Cannot read properties of undefined (reading 'length')`）；自测断言把封面误当 WEBP（实际是 JPEG）；以及下面的 `Uint8Array` 桥接问题。
-- **发布同步**：`index.json`、`verified/index.json`、`venera_comic_source/index.json` 三处索引已加入 `mynos`/`mynos.js` 1.0.0，`mynos.js` 已复制到 `verified/` 与 `venera_comic_source/`。
+- **大文件或复杂逻辑用 Node 垫片先做真接口自测**：`docs/learning/mynos_selftest.mjs` 用 Node `https`/`zlib`/`node:crypto` 复刻 `_venera_.js` 的 `Network`/`Convert`，加载同一份 `mynos.js` 直接打真接口。本次最终 64 项断言全 PASS（离线向量 + 真接口，2026-12-25 手机实测后按 1.0.1 架构重跑），修复了开发中的三处真实问题：`sealBody` 误用了 JCT 的 4 参 `chachaXor`（应为 HPS 专用 `hpsXor`，导致 `Cannot read properties of undefined (reading 'length')`）；自测断言把封面误当 WEBP（实际是 JPEG）；以及下面的 `Uint8Array` 桥接问题。
+- **发布同步**：`index.json`、`verified/index.json`、`venera_comic_source/index.json` 三处索引已加入 `mynos`/`mynos.js`；重做页面结构后版本升到 **1.0.1**，三处索引版本与描述同步更新，`mynos.js` 同时复制到 `verified/` 与 `venera_comic_source/`（三份 sha256 相同）。
 
 ### 12.4 真机前必须知道的桥接规则：给引擎的字节必须是 `ArrayBuffer`
 
@@ -389,3 +392,52 @@ node docs\learning\source_lint.mjs (Get-ChildItem . -Filter *.js | Where-Object 
 同时修正了 `search.load` 的形式参数：VeneraX 实际调用是 `load(keyword, searchOption, page, filters)`（`parser.dart`），之前写作 `(keyword, page, options, filters)` 只是碰巧因接口只返回一页而不出错；现在只取 `keyword`，不再依赖参数位置。
 
 自测垫片已改成「严格桥接」：每个 `Convert.*` 字节入参必须是 `ArrayBuffer`，字节返回值统一为 `ArrayBuffer`，`onResponse` 收到 `ArrayBuffer` 时断言其返回值也是 `ArrayBuffer`（本次章节图用例 `enc=117072 dec=117062 head=RIFF/WEBP onResponse=ArrayBuffer`，整轮 `Convert` 被调用 56 次全部为 `ArrayBuffer` 入参），25 项仍全 PASS。
+
+### 12.5 真机验证后的重大修正（1.0.1，2026-12-25）
+
+第一版 1.0.0 发布后在 VeneraX Windows 4.40.38 与本机 Redmi K30 Pro（Android 12，arm64，已 root）实装，暴露出两个只在真机 UI/真实时序里才会出现的问题，随后彻底重做了页面结构与请求时间戳。
+
+#### (1) 「三页发现都叫喵诺斯漫画」的真相：多 explore 同源会被合并显示
+
+- 现象：手机「发现」页顶部出现 3 个都叫「喵诺斯漫画」的标签页，每页内容不同（分别是推荐/书库/更新），下方是漫画网格。
+- 源码原因（`VeneraX/lib/pages/explore_page.dart`）：一个源的多个 explore 页在顶部共用 tab；tab 文字取 `source.categoryData?.title`，没有 category 就回退到源名。旧版 `mynos.js` 没有 `category`，所以 3 个 tab 全叫「喵诺斯漫画」。另外旧的 app 设置里已经登记了 `settings.explore_pages = ["推荐","书库","更新"]`（`appdata.json`），`filterExplorePages` 会按这些历史标题过滤。
+- 正确做法：**一个源只保留一个 explore 页**（保留标题「推荐」以兼容已安装用户的旧设置，避免升级后消失），其它内容交给 `category` + `categoryComics`。有 category 的源顶部只出现 1 个 tab，文字取 `category.title`（「喵诺斯漫画」）；旧的 category 设置里已有该项，新增后无需用户在设置里重新勾选。
+- VeneraX 还有 `_registerMissingSourcePages`：当源既没有已登记的 explore 标题也没有已登记的 category 标题时，自动补登记 `explore titles` 和 `categoryData.key`。所以「保留旧 explore 标题」和「category.title 用源名」这两点对已有用户零迁移成本。
+
+#### (2) 章节加载 403 的根因：请求头 `ts` 被服务端防重放
+
+- 现象：真机「章节加载失败：Error: 喵诺斯接口请求失败: HTTP 403」，但同一会话里详情能加载、章节图片 URL 也能拿到；Node 单请求测试全部 200。
+- 定位：真机 UI 加载一章时会同时发出多次请求（详情、章节、推荐、封面……），旧实现每个请求的 `ts` 都取 `Date.now()`；同一毫秒内的两个请求得到相同 `ts`，第二个就被服务端判为重放而 403。Node 侧用 `Promise.all` 或紧挨着发两次 `loadInfo` 能稳定复现「先 200 后 403」；把同一个 `ts`/签名重放也立即 403。
+- 修复：`MyNows` 类里维护静态单调时钟 `_lastTs`，每次取 `ts = Math.max(Date.now(), _lastTs + 1)` 并写回。请求头 `ts`/`sig`、搜索信封 `clientTime`、章节图请求头 `readerHeaders()`、封面 CDN 头 `coverHeaders()` 全部改走单调 `nowTs()`，保证同一毫秒内并发的每个请求都拿到严格递增且唯一的 `ts`。签名按各请求自己的 `ts` 重新计算，没有共享可被重放的缓存头。
+- 回归验证：Node 用 `Promise.all` 并发两个真实 `loadInfo` 均 200；真机接口侧（详情、章节列表、章节图地址列表、翻页）未再出现时间戳重放 403。阅读器取图仍有另一类 403，见 12.6。
+
+#### (3) 「分类」页与筛选在 VeneraX 里的真实运行方式（对着 Dart 源码核对）
+
+- 入口：设置了 category 的源会在底部/分类入口出现「喵诺斯漫画」分类页；`category.parts` 中每个 `type: "fixed", itemType: "category"` 的条目都是一个可点的分类项，点击后进入 `CategoryComicsPage`，把该项的 `label` 作为 `widget.category`、`categoryParams[i]` 作为 `widget.param`、`categoryComics.optionList` 按 `showWhen` 过滤后的组作为筛选控件。
+- 选项值规则：每个选项字符串 `key-显示值` 由 `_venera_.js` 解析；VeneraX 里 `options` 是按 key 索引的 map，默认每组取第一个 key（`resetOptionsValue`）；`≤8` 项的组渲染成横向 chips，`>8` 项的组渲染成下拉 `Select`（分类 20、标签 45 是下拉；地区 4、状态 3、排序 3 是 chips）。用户选中显示值如「恋爱」时，传给 `categoryComics.load` 的 `options` 数组里是对应的 key `e0b74897`，不是显示文字。本源自测的 `pickOptions()` 完全按此规则构造 `options`，并额外校验每个默认 key 都能在该组里找到。
+- `categoryComics.load(category, param, options, page)`：`category` 是用户点的分类标签（如「全部漫画」「恋爱」「国漫」「已完结」），`param` 是该分类项的 `categoryParams`（如 `lib:all` / `lib:e0b74897` / `region:cn` / `state:finished`），`options` 按 `optionList` 过滤后的**可见组顺序**（如「恋爱」下只有 标签/地区/状态/排序 四组，没有分类组），`page` 从 1 开始。`showWhen` / `notShowWhen` 与 `filterOptions` 的代码见 `lib/foundation/comic_source/comic_source.dart`、`lib/pages/category_comics_page.dart`。
+- 筛选验证：`docs/learning/mynos_selftest.mjs` 直接加载真实 `mynos.js`，用与 VeneraX 相同的筛选可见性规则模拟 `CategoryComicsPage`，对下列内容逐一请求真实接口：optionList 结构（5 组 20/45/4/3/3、key 格式、显示值不含 `-`、showWhen 引用合法）；18 个代表标签的可见组矩阵；默认选中 `all,all,all,all,update`；6 个推荐频道预设、19 个题材预设、全部漫画、全部地区/国漫/日漫/韩漫、全部状态/连载中/已完结、最近更新/最新上架共 32 个分类项（通过临时包装 `apiGet` 捕获实际请求 URL，校验 5 个参数段与预设一致、结果非空、`maxPage` 合理）；并单独验证多组叠加筛选（全部分类+标签+地区+状态+排序、恋爱+标签奇幻+排序最新上架、国漫+分类都市+状态连载中、已完结+地区日漫+标签恋爱等）实际发出的路径和返回非空。全部 64 项断言通过（`PASS=64 FAIL=0`）。
+- 实机 UI 验证：手机安装 1.0.1 后，发现页只显示 1 个「喵诺斯漫画」标签；在发现页筛选下拉切换频道可得到不同内容；底部/分类入口进入「喵诺斯漫画」分类页可见「推荐频道 / 书库分类 / 书库地区 / 连载状态 / 更新列表」五栏；点「全部漫画」「恋爱」「国漫」「已完结」等进入分类列表页并出现对应筛选控件（具体题材不显示「分类」下拉、具体地区不显示「地区」下拉、具体状态不显示「状态」下拉；「全部漫画/全部地区/全部状态」五个筛选全显示）；选择标签/地区/状态/排序后列表刷新，上拉翻页可加载第 2 页；章节加载不再 403（详细截图与操作记录见本次任务交接）。
+
+#### (4) 给后续维护者的检查清单
+
+1. 新增/修改筛选时，先在 Node 里跑 `node docs\learning\mynos_selftest.mjs`（`$env:NODE_USE_ENV_PROXY='0'` 直连），再 `adb push` 到手机 `/data/data/io.github.kyosee.venera/files/comic_source/mynos.js` 重启 VeneraX 在 UI 里点一遍。VeneraX 的源码在 `G:\code\venera\VeneraX`，手机装的 APK 是 4.40.38；本地工作区可能有未提交改动，不要为了调试去改它的源码或提交。
+2. 保持「一个 explore 页 + 一个 category」；不要把新栏目再塞回 `explore` 数组。新增栏目时加到 `MYNOS_CATEGORY_PARTS` 并同步更新 `categoryComics.load` 的 `param` 分支、`showWhen` 与自测矩阵。
+3. 不要使用「所有组共用同一批 label」的写法；`optionList` 的 `label` 与分类标签都需唯一。
+4. 请求时间戳只能通过 `nowTs()` 获取；禁止在请求代码里直接 `Date.now()` 作为 `ts`/`clientTime`。
+5. 发布前同步三处：`mynos.js`（根）→ `verified/mynos.js`、`venera_comic_source/mynos.js`；三处 `index.json` 的 `version` 与 `description` 同步更新；版本号已发布后按规则递增（本次 1.0.0 → 1.0.1）。`verified/` 与 `venera_comic_source/` 里的副本与根文件字节完全一致（sha256 `e42a0bd56dad88f15125772c93e020eb7670de6480de76ab93ac0de167711e82`）。
+
+### 12.6 真机仍未闭环的一环：VeneraX 的 rhttp 取章节图被 CDN 拦截（2026-12-25 晚实测，1.0.1 源码不能单独解决）
+
+这一条必须和 12.5 分开看：**接口侧（发现/分类/筛选/搜索/详情/章节列表/章节图地址列表）在手机 VeneraX 4.40.38 上已经跑通；阅读器真正下载 `iconfont.cdn.bcebos.com` 上的章节图时仍会 403。** 根因不在 `mynos.js` 的签名或解密，而在 VeneraX 页面图片固定走 `rhttp`（Rust/rustls），该 CDN 对这条 TLS 传输返回 `X-Error-Info: auth_remote`。
+
+- 实测矩阵（同一手机、同一时刻、同一 URL `https://iconfont.cdn.bcebos.com/img11/9677303f80323f09c8a7b50ee60c4c30.webp`、同一套由 `mynos.js` 生成的 `jct/js/referer/ts/tid/v/vc/sig` 请求头）：
+  - VeneraX 默认 `rhttp`：403，响应头 `x-error-info: auth_remote`；
+  - `rhttp` + 显式 `Host` 强制 HTTP/1.1：403 `auth_remote`；
+  - `rhttp` + 去掉 `Accept-Encoding`/`Connection` 且 `extra:{disableHttp3Fallback:true}`：403 `auth_remote`；
+  - curl（手机 BoringSSL / 桌面 Windows Schannel）：403（`auth_remote` / `ua_acl.access`）；
+  - 桌面 Node（OpenSSL，直连，`NODE_USE_ENV_PROXY=0`）：200，417952 字节密文，AES-256-ECB 解密后 `RIFF…WEBP`；
+  - **手机 VeneraX 的 `Network.fetchBytes` 且请求头加 `"http_client": "dart:io"`：200**，417952 / 100624 / 505840 字节三个 URL 全部成功，字节为可解的密文。
+- 代码定位（`G:\code\venera\VeneraX`，只读核对）：脚本 `Network.fetchBytes` 的实现在 `lib/foundation/js_engine.dart` 的 `_http`，它识别 `headers['http_client'] == "dart:io"` 并改用 `IOHttpClientAdapter(createHttpClient: () => createIOHttpClient(proxy: await getProxy()))`。而阅读器 `lib/network/images.dart` 的 `_loadComicImage` 只支持 `configs['loadBytes']`（Dart 侧 `ComicImageBytesLoader` 闭包，JS 无法提供）或自建 `AppDio` + `requestImageWithHeaderTimeout`；`AppDio` 在 `lib/network/app_dio.dart` 固定 `createAppHttpClientAdapter()`（`RHttpAdapter`），**不读取 `http_client` 头**。因此 `onImageLoad` 返回的 `headers` 再正确也会走 rhttp。JS 侧也没有把字节注入阅读器的合法通道。
+- 结论：**这是 VeneraX 阅读器图片加载路径的能力缺口，纯 JS 源在该版本上绕不过去。** 可行的上游修法：让 `_loadComicImage`（封面缩略图同理）在 `configs['headers']['http_client'] == 'dart:io'` 时改用 `IOHttpClientAdapter` + `createIOHttpClient(proxy: await getProxy())`，随后 `onResponse` 的 AES 解密链路不变；或者为图片路径开放 JS `loadBytes`。修好后 `mynos.js` 的 `onImageLoad` 只需在返回的 `headers` 里加一行 `http_client: "dart:io"`。本次**没有改动** VeneraX 工作区（它本身有 44 项未提交改动），也没有提交/推送任何 VeneraX 代码。
+- 交接状态：`mynos.js` 1.0.1（sha256 `e42a0bd5…`）已装回手机（`/data/data/io.github.kyosee.venera/files/comic_source/mynos.js`），`appdata.json` 已用调试前备份恢复（`verboseNetworkLog=false`），临时探针文件已删除；手机装的是 VeneraX 4.40.38（`io.github.kyosee.venera`），未更改其 APK。桌面 `docs/learning/mynos_selftest.mjs` 的 64 项断言只验证 Node 环境下的真实 HTTP + 解密，不代表真机 rhttp 取图可通过。
