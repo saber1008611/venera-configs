@@ -1,4 +1,4 @@
-﻿# 诊断：暂时逐节点验证 CDN 是否允许该出口，结束无条件恢复 Clash 原模式与选项。
+# 诊断：暂时逐节点验证 CDN 是否允许该出口，结束无条件恢复 Clash 原模式与选项。
 # 不读取或输出节点凭据；API 经 Clash Verge 已有的本机命名管道访问。
 param(
   [string[]]$Candidate = @(
@@ -10,7 +10,8 @@ param(
   [string]$Url = 'https://iconfont.cdn.bcebos.com/img11/00cec4bae535fd912aa3ce7a6ac8d3aa.webp'
 )
 $ErrorActionPreference = 'Stop'
-$cmd = (Get-CimInstance Win32_Process -Filter "ProcessId=11552").CommandLine
+$proc = Get-CimInstance Win32_Process -Filter "Name='verge-mihomo.exe'" | Sort-Object CreationDate -Descending | Select-Object -First 1
+$cmd = $proc.CommandLine
 $pipe = [regex]::Match($cmd, '\\\.\\pipe\\(verge-mihomo-[^\s"]+)').Groups[1].Value
 if (!$pipe) { throw 'Clash pipe not found' }
 function Invoke-Clash([string]$Method, [string]$Path, [string]$Body = '') {
@@ -49,6 +50,7 @@ $originalMode = $config.mode
 $originalGlobal = $proxies.GLOBAL.now
 Write-Output "original mode=$originalMode GLOBAL=$originalGlobal"
 $nodeProbe = Join-Path $PSScriptRoot 'mynos_image_probe.mjs'
+$apiProbe = 'G:\code\cola\rea-work\mynos_client.mjs'
 try {
   Invoke-Clash PATCH '/configs' '{"mode":"global"}' | Out-Null
   foreach ($name in $Candidate) {
@@ -59,9 +61,20 @@ try {
     if ($put -notmatch 'HTTP/1\.1 20[04]') { Write-Output "SELECT FAILED $name $($put.Split("`n")[0])"; continue }
     $now = (Get-Json (Invoke-Clash GET '/proxies')).proxies.GLOBAL.now
     if ($now -ne $name) { Write-Output "SELECT MISMATCH desired=$name actual=$now"; continue }
+    $apiRaw = (& node $apiProbe GET '/api/rank/pages.bc' - 2>&1 | Out-String).Trim()
+    try {
+      $api = $apiRaw | ConvertFrom-Json -AsHashtable
+      $apiStatus = "rank_s=$($api.s)"
+    } catch {
+      $apiStatus = "rank_error=$($apiRaw.Split("`n")[0])"
+    }
     $probe = (& node $nodeProbe $Url 2>&1 | Out-String).Trim()
-    $result = $probe | ConvertFrom-Json
-    Write-Output "NODE $name => HTTP $($result.nodeStatus), $($result.nodeBytes) bytes, $($result.nodeError)"
+    try {
+      $result = $probe | ConvertFrom-Json
+      Write-Output "NODE $name => $apiStatus, image HTTP $($result.nodeStatus), $($result.nodeBytes) bytes, $($result.nodeError)"
+    } catch {
+      Write-Output "NODE $name => $apiStatus, image_error=$($probe.Split("`n")[0])"
+    }
   }
 } finally {
   Invoke-Clash PUT '/proxies/GLOBAL' (@{ name = $originalGlobal } | ConvertTo-Json -Compress) | Out-Null
