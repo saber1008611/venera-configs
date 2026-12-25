@@ -6,7 +6,7 @@
 |---|---|
 | `hello_source_skeleton.js` | 按 `_template_.js` 与 VeneraX 解析器整理的最小源骨架（类名 `HelloSource`，key `hello_example`）。以 `_` 开头以外的文件名不会被 CI 当成待发布源，但它在 `docs/` 下、不在 `index.json` 中，不会被应用加载。 |
 | `source_lint.mjs` | Node 结构自检器：在 `vm` 沙箱里加载仓库根的 `_venera_.js`，实例化源并检查元数据、explore/category/categoryComics/search/favorites/comic/settings/translation 的结构。不访问网络。 |
-| `mynos_selftest.mjs` | 实战源的离线向量 + 真接口自测：用 Node 的 `https`/`zlib`/`node:crypto` 复刻 `_venera_.js` 的 `Network`/`Convert` 垫片（**严格桥接**：`Convert` 字节入参只接受 `ArrayBuffer`，字节返回值也是 `ArrayBuffer`，与真实 flutter_qjs 一致），加载根目录 `mynos.js`，先验证 native 样本向量（sign1/sign2/nativeGetSign/JCT），再走真接口测搜索、单一发现页（「推荐」页内官方书库排序 `上线日期`/`评分最高`：`filters` / `options` / 显示名 / 非法值与旧 `update` 兜底）、分类页「喵诺斯漫画」全部栏目与 `categoryComics` 筛选（`optionList` 结构、`showWhen` 可见性矩阵、每类预设/叠加筛选的真实请求路径与分页、结果非空）、**16 个排行榜**（真实调用、`relationId` 映射、首位详情/章节）、**实时返回的新漫画**的章节列表、封面与章节图片 AES 解密。 |
+| `mynos_selftest.mjs` | 实战源的离线向量 + 真接口自测：用 Node 的 `https`/`zlib`/`node:crypto` 复刻 `_venera_.js` 的 `Network`/`Convert` 垫片（**严格桥接**：`Convert` 字节入参只接受 `ArrayBuffer`，字节返回值也是 `ArrayBuffer`，与真实 flutter_qjs 一致），加载根目录 `mynos.js`，先验证 native 样本向量（sign1/sign2/nativeGetSign/JCT），再走真接口测搜索、单一发现页「推荐」（1.0.5 起使用共享五组筛选：排序、分类、地区、状态、标签；`options` 位置、`filters[label]`、显示名、白名单与旧 `update` 兜底）、分类页「喵诺斯漫画」全部栏目与 `categoryComics` 筛选（固定前置排序、分类、地区、状态、标签；隐藏已由栏目固定的维度；`showWhen` 可见性矩阵、每类预设/叠加筛选的真实请求路径与分页、结果非空）、**16 个排行榜**（真实调用、`relationId` 映射、首位详情/章节）、**实时返回的新漫画**的章节列表、封面与章节图片 AES 解密。 |
 | `evidence/rankings_0104/` | 1.0.4 官方筛选与排行榜学习证据归档：官方 APK 逐题材排序探测脚本、输出文本，以及 16 个榜的接口解密返回快照（只用于对照结构及回归，不作为源运行时依赖）。 |
 | `mynos_image_probe.mjs`、`mynos_windows_http_probe.dart`、`clash_node_image_probe.ps1`、`mynos_reader_vector_check.mjs` | Windows 章节图 403 诊断产物：正确签名头的 Node/Dart 取图探针、经 Clash API 临时切节点的取证脚本、用真实手机日志向量核验源签名与 JCT。学习结论与实装截图见 `evidence/rankings_0104/windows/` 和主笔记 12.9。 |
 
@@ -41,11 +41,11 @@ $env:NODE_USE_ENV_PROXY='1'   # 经桌面的正常代理环境；绕过代理直
 node docs\learning\mynos_selftest.mjs
 ```
 
-当前 1.0.4 共 75 项断言。历史回归在代理与 CDN 路由同时可用时曾取得 **PASS 75 / FAIL 0**；该结果只代表当时那次运行，不代表当前上游状态。2026-12-25 21:59 左右复测时，同一代理出口的榜单接口仍能解密返回，但新章节接口/CDN 图片再次 403，开放网络下的官方 App 漫库也报“网络不太稳定”。详细边界见主笔记 12.11。覆盖范围：
+当前 1.0.5 共 76 项断言（75 项通过，另 1 项是下列 Node 直连图片边界），运行记录见 `evidence/diagnostics_2125/selftest_filters_0105.log`。1.0.4 在代理与 CDN 路由同时可用时曾取得 **PASS 75 / FAIL 0**；该结果只代表当时那次运行，不代表当前上游状态。2026-12-25 21:59 左右复测时，同一代理出口的榜单接口仍能解密返回，但新章节接口/CDN 图片再次 403，开放网络下的官方 App 漫库也报“网络不太稳定”。详细边界见主笔记 12.11。覆盖范围：
 
 - 离线：MD5、native 签名、JCT 往返、ArrayBuffer 严格桥接。
-- 发现页：只有一个「推荐」explore；排序下拉仅 `debut-上线日期`、`score-评分最高`，默认 `debut`；显示名、位置 options、filters、非法值及旧 `update` 兜底均走真实书库接口并断言实际路径及非空结果。
-- 分类页：`category.title="喵诺斯漫画"`，`parts` 7 栏（书库分类、书库地区、连载状态、更新列表、综合排行榜、女生排行榜、男生排行榜）；书库部分 optionList 5 组数量 `20/45/4/3/2`，默认 `all,all,all,all,debut`；可见性矩阵、19 题材预设、地区/状态预设、更新列表和叠加筛选按真实请求路径、结果与分页核验。权威选项来自官方 APK 实点，不是按后台可能接受的参数推测。
+- 发现页：只有一个「推荐」explore，提供五组筛选：排序（`上线日期` 默认、`评分最高`；不接受官方 UI 没有的旧 `最近更新`）、分类（全部 + 19 题材）、地区、状态、标签（全部 + 44 标签）。位置传 `options`、按标签传 `filters[label]`、显示名、非法值均经过白名单归一化并走真实书库接口，断言实际路径及非空结果。
+- 分类页：`category.title="喵诺斯漫画"`，`parts` 7 栏（书库分类、书库地区、连载状态、更新列表、综合排行榜、女生排行榜、男生排行榜）。书库筛选顺序是 **排序 → 分类 → 地区 → 状态 → 标签**；各组合只显示未由栏目固定的维度。可见组的顺序和有效 key 决定请求的排序/分类/地区/状态/标签；权威选项来自官方 APK 实点，不是按后台可能接受的参数推测。
 - 排行榜：16 个榜全部真实请求；断言每榜返回顺序、`relationId` 映射、标题/封面/标签、`maxPage:1`、无可见书库筛选；每个榜第一位实时漫画的详情与章节请求非空。三组题头 5/5/6。
 - 实时详情、章节列表、封面签名下载与解密、章节图下载与 AES 解密通过。章节图实际解出 JFIF/JPEG（下载 273328 → 解密 273326 字节，`ffd8…ffd9`），虽然 URL 扩展名是 `.webp`；自测已按真实文件魔数接受 JPEG/WEBP/PNG，并验证 JPEG SOI+EOI。
 

@@ -52,6 +52,27 @@ const MYNOS_STATE_LABELS = ["全部状态", "连载中", "已完结"];
 // 所有走书库接口的分类标签（分类页小标签 + 地区 + 状态）
 const MYNOS_LIBRARY_LABELS = MYNOS_LIB_CATEGORY_LABELS.concat(MYNOS_REGION_LABELS, MYNOS_STATE_LABELS);
 
+// 发现页与分类页共用同一份筛选项定义，避免两处顺序/选项漂移。
+// 顺序遵循 VeneraX 现有源统一习惯：排序置顶、分类第二、地区第三。
+// 每项是严格的 "key-显示名"：key 会进入官方书库接口，显示名只供界面展示。
+const MYNOS_FILTER_GROUPS = [
+    { label: "排序", fallback: "debut", options: MYNOS_SORTS.map(s => s[1] + "-" + s[0]) },
+    { label: "分类", fallback: "all", options: ["all-全部分类"].concat(MYNOS_GENRES.map(g => g[1] + "-" + g[0])) },
+    { label: "地区", fallback: "all", options: ["all-全部", "cn-国漫", "jp-日漫", "kr-韩漫"] },
+    { label: "状态", fallback: "all", options: ["all-全部", "serialize-连载中", "finished-已完结"] },
+    { label: "标签", fallback: "all", options: ["all-全部标签"].concat(MYNOS_TAGS.map(t => t[1] + "-" + t[0])) },
+];
+
+// 分类页点进某个固定条件后，隐藏已经固定的维度并保留其余可组合条件。
+// 更新流与排行榜不在这些标签集合里，因此不会显示书库筛选。
+const MYNOS_CATEGORY_FILTER_VISIBILITY = {
+    "排序": MYNOS_LIBRARY_LABELS,
+    "分类": ["全部漫画"].concat(MYNOS_REGION_LABELS, MYNOS_STATE_LABELS),
+    "地区": MYNOS_LIB_CATEGORY_LABELS.concat(MYNOS_STATE_LABELS, ["全部地区"]),
+    "状态": MYNOS_LIB_CATEGORY_LABELS.concat(MYNOS_REGION_LABELS, ["全部状态"]),
+    "标签": MYNOS_LIBRARY_LABELS,
+};
+
 // 官方排行榜：GET /api/rank/pages.bc 给出综合/女生/男生三页，每页由 /api/rank/page/{pageId}.bc
 // 给出下列榜单；GET /api/rank/items/{rankId}.bc 一次返回整榜（无分页参数）。
 // 每项的 [rankId, 官方名称] 顺序与官方接口一致；分类页用三栏分别承载这三页。
@@ -104,7 +125,7 @@ const MYNOS_CATEGORY_PARTS = [
 class MyNows extends ComicSource {
     name = "喵诺斯漫画";
     key = "mynos";
-    version = "1.0.4";
+    version = "1.0.5";
     minAppVersion = "1.6.0";
     url = "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/mynos.js";
 
@@ -603,6 +624,9 @@ class MyNows extends ComicSource {
             try {
                 const ts = String(MyNows.nowTs());
                 const headers = MyNows.apiHeaders(path, ts);
+                // 内部传输提示：兼容的 VeneraX 会移除该请求头并改用 dart:io。
+                // 喵诺斯的章节接口在部分移动网络上会拒绝 rhttp 的指纹。
+                headers["http_client"] = "dart:io";
                 let data;
                 if (method !== "GET" && body !== undefined && body !== null) {
                     let text = typeof body === "string" ? body : JSON.stringify(body);
@@ -682,20 +706,20 @@ class MyNows extends ComicSource {
         {
             title: "推荐",
             type: "multiPageComicList",
-            optionList: [
-                { label: "排序", type: "select", default: "debut", options: MYNOS_SORTS.map(s => s[1] + "-" + s[0]) },
-            ],
+            // 发现页也能直接完成官方书库的完整筛选，不再只有排序。
+            optionList: MYNOS_FILTER_GROUPS.map(g => ({
+                label: g.label,
+                type: "select",
+                default: g.fallback,
+                options: g.options.slice(),
+            })),
             load: async (page, options, filters) => {
-                const f = filters || {};
-                let sort = f["排序"];
-                if (!sort && Array.isArray(options)) sort = options[0];
-                if (!sort || typeof sort !== "string") sort = "debut";
-                let picked = "debut";
-                for (let i = 0; i < MYNOS_SORTS.length; i++) {
-                    if (MYNOS_SORTS[i][0] === sort || MYNOS_SORTS[i][1] === sort) { picked = MYNOS_SORTS[i][1]; break; }
-                }
+                // filters 由 VeneraX 按 label 传入；options 是同顺序的选中 key。
+                // 两种入参都接受，且每一项都按该组合法 key 白名单归一化。
+                const picked = MyNows.resolveFilters(MYNOS_FILTER_GROUPS, options, filters);
                 const p = Math.max(1, Number(page) || 1);
-                const d = await this.apiGet(`/api/library/list/comic/all/all/all/all/${picked}/${p}.bc`);
+                const path = `/api/library/list/comic/${picked["分类"]}/${picked["标签"]}/${picked["地区"]}/${picked["状态"]}/${picked["排序"]}/${p}.bc`;
+                const d = await this.apiGet(path);
                 return this.pageResult(d, p);
             },
         },
@@ -710,33 +734,14 @@ class MyNows extends ComicSource {
     categoryComics = {
         // 选项字符串格式 `key-显示值`，key 必须与接口参数一致：
         // 分类/标签是接口字典里的 code，地区/状态/排序是接口枚举值。
-        optionList: [
-            {
-                label: "分类",
-                options: ["all-全部分类"].concat(MYNOS_GENRES.map(g => g[1] + "-" + g[0])),
-                showWhen: ["全部漫画"].concat(MYNOS_REGION_LABELS, MYNOS_STATE_LABELS),
-            },
-            {
-                label: "标签",
-                options: ["all-全部标签"].concat(MYNOS_TAGS.map(t => t[1] + "-" + t[0])),
-                showWhen: MYNOS_LIBRARY_LABELS,
-            },
-            {
-                label: "地区",
-                options: ["all-全部", "cn-国漫", "jp-日漫", "kr-韩漫"],
-                showWhen: MYNOS_LIB_CATEGORY_LABELS.concat(MYNOS_STATE_LABELS, ["全部地区"]),
-            },
-            {
-                label: "状态",
-                options: ["all-全部", "serialize-连载中", "finished-已完结"],
-                showWhen: MYNOS_LIB_CATEGORY_LABELS.concat(MYNOS_REGION_LABELS, ["全部状态"]),
-            },
-            {
-                label: "排序",
-                options: MYNOS_SORTS.map(s => s[1] + "-" + s[0]),
-                showWhen: MYNOS_LIBRARY_LABELS,
-            },
-        ],
+        // 与发现页同序：排序、分类、地区、状态、标签；每组都有 label/showWhen。
+        optionList: MYNOS_FILTER_GROUPS.map(g => ({
+            label: g.label,
+            type: "select",
+            default: g.fallback,
+            options: g.options.slice(),
+            showWhen: MYNOS_CATEGORY_FILTER_VISIBILITY[g.label].slice(),
+        })),
         // 与 VeneraX CategoryComicsPage.findData 相同的 showWhen/notShowWhen 规则，
         // 用来把 load 收到的 options（按可见分组顺序排列的选中 key）对回各组。
         load: async (category, param, options, page) => {
@@ -766,20 +771,13 @@ class MyNows extends ComicSource {
             else if (kind === "sort") sort = arg || "debut";
 
             const groups = this.categoryOptionGroups(catName);
-            const picked = {};
-            for (let i = 0; i < groups.length; i++) {
-                const g = groups[i];
-                let v = (Array.isArray(options) && i < options.length) ? options[i] : "";
-                v = (v === undefined || v === null) ? "" : String(v);
-                if (!v) v = String(g.options[0]).split("-")[0];
-                picked[g.label] = v;
-            }
+            const picked = MyNows.resolveFilters(groups, options, {});
             if (picked["分类"] && picked["分类"] !== "all") cat = picked["分类"];
             if (picked["标签"] && picked["标签"] !== "all") tag = picked["标签"];
             if (picked["地区"] && picked["地区"] !== "all") region = picked["地区"];
             if (picked["状态"] && picked["状态"] !== "all") serialize = picked["状态"];
-            // 旧版筛选记住的 update 等已下线值统一回落到官方默认的“上线日期”。
-            if (picked["排序"]) sort = picked["排序"] === "score" ? "score" : "debut";
+            // 旧版筛选记住的 update 等已下线值已由白名单统一回落到 debut。
+            if (picked["排序"]) sort = picked["排序"];
 
             const path = `/api/library/list/comic/${encodeURIComponent(cat)}/${encodeURIComponent(tag)}/${encodeURIComponent(region)}/${encodeURIComponent(serialize)}/${encodeURIComponent(sort)}/${p}.bc`;
             const d = await this.apiGet(path);
@@ -795,6 +793,33 @@ class MyNows extends ComicSource {
             if (Array.isArray(g.showWhen)) return g.showWhen.indexOf(name) >= 0;
             return true;
         });
+    }
+
+    // 把一组选项的提交值还原成接口 key。VeneraX 提交 key；
+    // 同时接受界面显示名，方便旧配置迁移和外部直接调用。
+    static normalizeFilterValue(group, value) {
+        if (value === undefined || value === null) return group.fallback;
+        const raw = String(value);
+        for (let i = 0; i < group.options.length; i++) {
+            const opt = String(group.options[i]);
+            const cut = opt.indexOf("-");
+            if (cut > 0 && (raw === opt.slice(0, cut) || raw === opt.slice(cut + 1))) return opt.slice(0, cut);
+        }
+        return group.fallback;
+    }
+
+    // 按 label 解析 filters；若调用方只传位置参数，则按 groups 当前顺序回退。
+    // 绝不透传未知值：旧版本保存的 update/最近更新 等会统一落到该组默认值。
+    static resolveFilters(groups, options, filters) {
+        const f = (filters && typeof filters === "object") ? filters : {};
+        const picked = {};
+        for (let i = 0; i < groups.length; i++) {
+            const g = groups[i];
+            let raw = f[g.label];
+            if (raw === undefined || raw === null || raw === "") raw = Array.isArray(options) ? options[i] : undefined;
+            picked[g.label] = MyNows.normalizeFilterValue(g, raw);
+        }
+        return picked;
     }
 
     // ======================= 搜索 =======================
