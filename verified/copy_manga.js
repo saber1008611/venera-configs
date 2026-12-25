@@ -1,7 +1,7 @@
 class CopyManga extends ComicSource {
     name = "拷贝漫画"
     key = "copy_manga"
-    version = "1.7.6"
+    version = "1.7.7"
     minAppVersion = "1.6.0"
     url = "https://raw.githubusercontent.com/handahao666-boop/venera_comic_source/main/copy_manga.js"
     // v1.7.2 基于用户提供的 v1.6.6，仅调整发布版本和更新地址。响应回放、真网读取样本与桌面导入通过，覆盖范围及未验证项见仓库 docs 发布记录。
@@ -20,7 +20,6 @@ class CopyManga extends ComicSource {
         this.deleteData("_virtual_ip");
         if (oldInfo) this.saveData("_exclude_deviceinfo", oldInfo);
         if (oldDev) this.saveData("_exclude_device", oldDev);
-        this.refreshAppApi();
     }
     /**
      * 记录本会话内被风控(210)的设备指纹，后续生成时优先排除，池子用尽才允许复用
@@ -145,7 +144,7 @@ class CopyManga extends ComicSource {
         return h;
     }
     static defaultCopyRegion = "0"
-    static defaultImageQuality = "1500"
+    static defaultImageQuality = "1200"
     static defaultApiUrl = 'api.copy2000.online'
     static searchApi = "/api/kb/web/searchb/comics"
     // 高级真实设备指纹池（模拟主流安卓/iOS机型，避免特征单一）
@@ -227,14 +226,12 @@ class CopyManga extends ComicSource {
     }
     get apiUrl() {
         const configured = this.loadSetting('base_url')
-        // base_url is a setting descriptor, not a place to persist the result
-        // of network2 discovery. Keep a custom user setting, otherwise use
-        // the host learned for this session (and the built-in host before
-        // or when discovery fails).
+        // Prefer the explicit user setting / built-in host. The host reported
+        // by network2 is not used: on the current network it added about 3s
+        // per API request compared with the built-in host. Skipping discovery
+        // also avoids an extra request every time the source starts.
         let host = typeof configured === 'string' ? configured.trim() : ''
-        if (!host || host === CopyManga.defaultApiUrl) {
-            host = this._resolvedApiHost || CopyManga.defaultApiUrl
-        }
+        if (!host) host = CopyManga.defaultApiUrl
         host = host.replace(/^https?:\/\//i, '').replace(/\/+$/, '')
         return `https://${host}`
     }
@@ -246,8 +243,7 @@ class CopyManga extends ComicSource {
     }
     init() {
         this.author_path_word_dict = {}
-        this.refreshSearchApi()
-        this.refreshAppApi()
+        this._searchApiRefreshAttempted = false
     }
     /// account
     account = {
@@ -592,6 +588,10 @@ class CopyManga extends ComicSource {
                     q_type = options[0];
                 }
                 keyword = encodeURIComponent(keyword)
+                if (this.loadSetting('search_api') === "webAPI" && !this._searchApiRefreshAttempted) {
+                    this._searchApiRefreshAttempted = true
+                    await this.refreshSearchApi()
+                }
                 let search_url = this.loadSetting('search_api') === "webAPI"
                     ? `${this.apiUrl}${CopyManga.searchApi}`
                     : `${this.apiUrl}/api/v3/search/comic`
@@ -1151,7 +1151,7 @@ class CopyManga extends ComicSource {
                 {value:"0",text:"关闭(仅风控210才自动重置)"},
                 {value:"1",text:"开启，每一章都重置指纹"}
             ],
-            default:"1"
+            default:"0"
         },
         enable_virtual_ip: {
             title: "虚拟IP轮换(实验性,默认关闭)",
@@ -1231,7 +1231,6 @@ class CopyManga extends ComicSource {
                 this.deleteData("_exclude_deviceinfo");
                 this.deleteData("_exclude_device");
                 this.deleteData("_blocked_deviceinfos");
-                this.refreshAppApi();
             }
         },
     }
@@ -1260,25 +1259,6 @@ class CopyManga extends ComicSource {
             }
         } catch (e) {
             // 网络抖动时静默跳过, 保持默认 searchApi, 避免 init 产生未处理异常
-        }
-    }
-    async refreshAppApi() {
-        try {
-            const url = "https://api.copy-manga.com/api/v3/system/network2?platform=3"
-            const res = await fetch(url, { headers: this.headers });
-            if (res.status === 200) {
-                let data = await res.json();
-                if (data && data.results && Array.isArray(data.results.api) && data.results.api.length > 0) {
-                    const entry = data.results.api[0];
-                    const rawHost = typeof entry === 'string' ? entry : Array.isArray(entry) && typeof entry[0] === 'string' ? entry[0] : '';
-                    const host = rawHost.trim();
-                    if (/^api\.(?:copy2000\.online|copy202601\.com|copy-manga\.com)$/i.test(host)) {
-                        this._resolvedApiHost = host;
-                    }
-                }
-            }
-        } catch (e) {
-            // 网络失败时保留当前 base_url, 不打断 init
         }
     }
 }

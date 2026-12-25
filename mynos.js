@@ -1,6 +1,6 @@
 /** @type {import('./_venera_.js')} */
 /**
- * 喵诺斯漫画 (MyNows) Venera 漫画源
+ * cola漫画 (喵诺斯 MyNows) Venera 漫画源
  *
  * 官方 App: com.xtykj.app (喵诺斯)
  * 接口: https://api.pttdak.com (备用 https://api.hotedge.org)
@@ -123,9 +123,9 @@ const MYNOS_CATEGORY_PARTS = [
 ].concat(MYNOS_RANK_GROUPS.map(g => mynosPart(g[0] + "排行榜", g[1].map(r => [g[0] + "·" + r[1], "rank:" + r[0]]))));
 
 class MyNows extends ComicSource {
-    name = "喵诺斯漫画";
+    name = "cola漫画";
     key = "mynos";
-    version = "1.0.5";
+    version = "1.0.6";
     minAppVersion = "1.6.0";
     url = "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/mynos.js";
 
@@ -641,7 +641,7 @@ class MyNows extends ComicSource {
                 lastErr = String(e && e.message ? e.message : e);
             }
         }
-        throw new Error("喵诺斯接口请求失败: " + lastErr);
+        throw new Error("cola漫画接口请求失败，请切换移动网络后重试: " + lastErr);
     }
     apiGet(path) { return this.request("GET", path, undefined); }
     apiPost(path, body) { return this.request("POST", path, body); }
@@ -727,7 +727,7 @@ class MyNows extends ComicSource {
 
     // ======================= 分类页 =======================
     category = {
-        title: "喵诺斯漫画",
+        title: "cola漫画",
         parts: MYNOS_CATEGORY_PARTS,
     };
 

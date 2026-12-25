@@ -144,7 +144,8 @@ await step("search 一人之下", async () => {
 await step("发现页只有 1 个 explore，且 title 仍为历史已登记的「推荐」", async () => {
     if (!Array.isArray(inst.explore) || inst.explore.length !== 1) throw new Error("explore.length=" + (inst.explore && inst.explore.length));
     if (inst.explore[0].title !== "推荐") throw new Error("title=" + inst.explore[0].title);
-    if (inst.category.title !== "喵诺斯漫画") throw new Error("category.title=" + inst.category.title);
+    if (inst.name !== "cola漫画") throw new Error("name=" + inst.name);
+    if (inst.category.title !== "cola漫画") throw new Error("category.title=" + inst.category.title);
     return "explore=[" + inst.explore[0].title + "] category.title=" + inst.category.title;
 });
 

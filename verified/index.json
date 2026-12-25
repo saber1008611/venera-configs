@@ -20,7 +20,7 @@
     "fileName": "copy_manga.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/copy_manga.js",
     "key": "copy_manga",
-    "version": "1.7.6",
+    "version": "1.7.7",
     "description": "无代理直连实测可用（2026-12-16）"
   },
   {
@@ -264,11 +264,11 @@
     "description": "由 Keiyoushi 的 Mihon 扩展转换为 Venera 漫画源"
   },
   {
-    "name": "喵诺斯漫画",
+    "name": "cola漫画",
     "fileName": "mynos.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/mynos.js",
     "key": "mynos",
-    "version": "1.0.5",
-    "description": "喵诺斯漫画（官方 App 接口）。纯 JS 实现请求签名/HPS1 v9 表单加密/响应解密/章节图片 AES 解密；发现页为「推荐」，提供排序（上线日期/评分最高）、分类、地区、状态、标签五组完整筛选；分类页「喵诺斯漫画」含书库分类、书库地区、连载状态、更新列表、综合排行榜、女生排行榜、男生排行榜七栏，书库按排序→分类→地区→状态→标签排列，栏目固定条件后自动隐藏已固定维度；三页排行榜共 16 榜并使用 relationId 映射漫画；支持搜索、详情、章节图片与封面。"
+    "version": "1.0.6",
+    "description": "cola漫画（喵诺斯官方 App 接口）。纯 JS 实现请求签名/HPS1 v9 表单加密/响应解密/章节图片 AES 解密；网络报错时提示切换移动网络；发现页为「推荐」，提供排序（上线日期/评分最高）、分类、地区、状态、标签五组完整筛选；分类页「cola漫画」含书库分类、书库地区、连载状态、更新列表、综合排行榜、女生排行榜、男生排行榜七栏，书库按排序→分类→地区→状态→标签排列，栏目固定条件后自动隐藏已固定维度；三页排行榜共 16 榜并使用 relationId 映射漫画；支持搜索、详情、章节图片与封面。"
   }
 ]
