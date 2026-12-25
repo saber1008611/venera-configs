@@ -1,0 +1,769 @@
+/** @type {import('./_venera_.js')} */
+/**
+ * 喵诺斯漫画 (MyNows) Venera 漫画源
+ *
+ * 官方 App: com.xtykj.app (喵诺斯)
+ * 接口: https://api.pttdak.com (备用 https://api.hotedge.org)
+ *
+ * 该 App 的接口有以下保护，本文件全部用纯 JS 在源内实现（不依赖设备/额外安装）：
+ *  1. 请求头签名 ts/sig：HMAC-MD5(反转并交换相邻字符) —— nativeGetSign()
+ *  2. 搜索等 POST 表单：HPS1 v9 加密封装（ChaCha20 + Poly1305）—— sealBody()
+ *  3. 响应体 sy/syd：AES-ECB/PKCS7 —— parseEnvelope()
+ *  4. 章节图片请求头 jct/js/sig：JCT AEAD + MNS 签名 —— readerHeaders()
+ *  5. 封面 CDN 请求头：MNS sign1 —— coverHeaders()
+ *  6. 章节图片内容：AES-ECB/PKCS7(secretKey) —— decryptImage()
+ *
+ * 所有算法均由运行时抓包交互与 native 样本逐位核对（sign1/sign2/nativeGetSign/JCT/HPS1 v9）。
+ * 仅用 BigInt、Uint8Array 与源标准 API（Network/Convert/randomInt/log）。
+ */
+
+class MyNows extends ComicSource {
+    name = "喵诺斯漫画";
+    key = "mynos";
+    version = "1.0.0";
+    minAppVersion = "1.6.0";
+    url = "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/mynos.js";
+
+    // url -> base64(AES-256 key)  由 loadEp 写入，onImageLoad 读取
+    _imgKeys = {};
+
+    // ======================= 基础常量 =======================
+    static APP_ID = "bbfdd89ea64f7ccf31960328bf176aa8";
+    static TID = "fa5826d8a6949e6d953f8508da862cd2";
+    static VER = "v1.0.3.3";
+    static VC = "16";
+    static UA = "okhttp/4.10.0";
+    static HOSTS = ["api.pttdak.com", "api.hotedge.org"];
+    static PS = "319878e4fd6c1871ac48d08f419b2a5d";
+
+    // ======================= 字节工具 =======================
+    static u8(x) {
+        if (x instanceof Uint8Array) return x;
+        if (x instanceof ArrayBuffer) return new Uint8Array(x);
+        return new Uint8Array(x);
+    }
+    // Venera 的 flutter_qjs 只把 ArrayBuffer 转成 Dart Uint8List：传给 Convert 的参数、
+    // onResponse 的返回值都必须是 ArrayBuffer（Uint8Array 会被拆成一个普通对象）。
+    static toAB(x) {
+        const u = MyNows.u8(x);
+        if (u.byteOffset === 0 && u.byteLength === u.buffer.byteLength) return u.buffer;
+        return u.slice().buffer;
+    }
+    static concat(...arrs) {
+        let n = 0;
+        for (let i = 0; i < arrs.length; i++) n += arrs[i].length;
+        const out = new Uint8Array(n);
+        let o = 0;
+        for (let i = 0; i < arrs.length; i++) { out.set(arrs[i], o); o += arrs[i].length; }
+        return out;
+    }
+    static zeros(n) { return new Uint8Array(n); }
+    static utf8(s) {
+        s = String(s);
+        const out = [];
+        for (let i = 0; i < s.length; i++) {
+            let c = s.charCodeAt(i);
+            if (c >= 0xd800 && c <= 0xdbff && i + 1 < s.length) {
+                const c2 = s.charCodeAt(i + 1);
+                if (c2 >= 0xdc00 && c2 <= 0xdfff) { c = 0x10000 + ((c - 0xd800) << 10) + (c2 - 0xdc00); i++; }
+            }
+            if (c < 0x80) out.push(c);
+            else if (c < 0x800) out.push(0xc0 | (c >> 6), 0x80 | (c & 63));
+            else if (c < 0x10000) out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+            else out.push(0xf0 | (c >> 18), 0x80 | ((c >> 12) & 63), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+        }
+        return new Uint8Array(out);
+    }
+    static hex(b) {
+        let s = "";
+        for (let i = 0; i < b.length; i++) s += (b[i] < 16 ? "0" : "") + b[i].toString(16);
+        return s;
+    }
+    static randBytes(n) {
+        const out = new Uint8Array(n);
+        for (let i = 0; i < n; i++) out[i] = randomInt(0, 256) & 255;
+        return out;
+    }
+    static randomHex(n) { return MyNows.hex(MyNows.randBytes(n)); }
+    static wordsToBytes(w) {
+        const out = new Uint8Array(w.length * 4);
+        for (let i = 0; i < w.length; i++) {
+            out[i * 4] = w[i] & 0xff;
+            out[i * 4 + 1] = (w[i] >>> 8) & 0xff;
+            out[i * 4 + 2] = (w[i] >>> 16) & 0xff;
+            out[i * 4 + 3] = (w[i] >>> 24) & 0xff;
+        }
+        return out;
+    }
+    static u32le(b, o) { return (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0; }
+    static rotl(x, n) { return ((x << n) | (x >>> (32 - n))) >>> 0; }
+    static rotr(x, n) { return ((x >>> n) | (x << (32 - n))) >>> 0; }
+    static leBig(b) { let n = 0n; for (let i = b.length - 1; i >= 0; i--) n = (n << 8n) | BigInt(b[i]); return n; }
+    static bigLE(n, len) {
+        const out = new Uint8Array(len);
+        for (let i = 0; i < len; i++) { out[i] = Number(n & 0xffn); n >>= 8n; }
+        return out;
+    }
+    static pad16(n) { return (16 - (n % 16)) % 16; }
+
+    // ======================= BLAKE2s =======================
+    static b2iv() { return [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]; }
+    static b2sigma() {
+        return [
+            [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+            [14, 10, 4, 8, 9, 15, 13, 6, 1, 12, 0, 2, 11, 7, 5, 3],
+            [11, 8, 12, 0, 5, 2, 15, 13, 10, 14, 3, 6, 7, 1, 9, 4],
+            [7, 9, 3, 1, 13, 12, 11, 14, 2, 6, 5, 10, 4, 0, 15, 8],
+            [9, 0, 5, 7, 2, 4, 10, 15, 14, 1, 11, 12, 6, 8, 3, 13],
+            [2, 12, 6, 10, 0, 11, 8, 3, 4, 13, 7, 5, 15, 14, 1, 9],
+            [12, 5, 1, 15, 14, 13, 4, 10, 0, 7, 6, 3, 9, 2, 8, 11],
+            [13, 11, 7, 14, 12, 1, 3, 9, 5, 0, 15, 4, 8, 6, 2, 10],
+            [6, 15, 14, 9, 11, 3, 0, 8, 12, 2, 13, 7, 1, 4, 10, 5],
+            [10, 2, 8, 4, 7, 6, 1, 5, 15, 11, 9, 14, 3, 12, 13, 0],
+        ];
+    }
+    static b2compress(h, block, off, t, last) {
+        const SIGMA = MyNows.b2sigma();
+        const IV = MyNows.b2iv();
+        const m = new Array(16);
+        for (let i = 0; i < 16; i++) m[i] = MyNows.u32le(block, off + i * 4);
+        const v = h.concat(IV);
+        v[12] = (v[12] ^ (t >>> 0)) >>> 0;
+        v[13] = (v[13] ^ Math.floor(t / 4294967296)) >>> 0;
+        if (last) v[14] = (v[14] ^ 0xffffffff) >>> 0;
+        const G = (a, b, c, d, x, y) => {
+            v[a] = (v[a] + v[b] + x) >>> 0; v[d] = MyNows.rotr((v[d] ^ v[a]) >>> 0, 16);
+            v[c] = (v[c] + v[d]) >>> 0; v[b] = MyNows.rotr((v[b] ^ v[c]) >>> 0, 12);
+            v[a] = (v[a] + v[b] + y) >>> 0; v[d] = MyNows.rotr((v[d] ^ v[a]) >>> 0, 8);
+            v[c] = (v[c] + v[d]) >>> 0; v[b] = MyNows.rotr((v[b] ^ v[c]) >>> 0, 7);
+        };
+        for (let r = 0; r < 10; r++) {
+            const s = SIGMA[r];
+            G(0, 4, 8, 12, m[s[0]], m[s[1]]); G(1, 5, 9, 13, m[s[2]], m[s[3]]);
+            G(2, 6, 10, 14, m[s[4]], m[s[5]]); G(3, 7, 11, 15, m[s[6]], m[s[7]]);
+            G(0, 5, 10, 15, m[s[8]], m[s[9]]); G(1, 6, 11, 12, m[s[10]], m[s[11]]);
+            G(2, 7, 8, 13, m[s[12]], m[s[13]]); G(3, 4, 9, 14, m[s[14]], m[s[15]]);
+        }
+        for (let i = 0; i < 8; i++) h[i] = (h[i] ^ v[i] ^ v[i + 8]) >>> 0;
+    }
+    static blake2sKeyed(key, data) {
+        const h = MyNows.b2iv();
+        h[0] = (h[0] ^ 0x01010000 ^ ((key.length & 0xff) << 8) ^ 32) >>> 0;
+        const kb = new Uint8Array(64); kb.set(key);
+        if (data.length === 0) { MyNows.b2compress(h, kb, 0, 64, true); return MyNows.wordsToBytes(h); }
+        MyNows.b2compress(h, kb, 0, 64, false);
+        let off = 0, t = 64;
+        const n = data.length;
+        while (n - off > 64) { MyNows.b2compress(h, data, off, t + 64, false); off += 64; t += 64; }
+        const rem = data.subarray(off);
+        const blk = new Uint8Array(64); blk.set(rem);
+        MyNows.b2compress(h, blk, 0, t + rem.length, true);
+        return MyNows.wordsToBytes(h);
+    }
+
+    // ======================= ChaCha20 (64-bit counter / 64-bit nonce) =======================
+    static chachaCore(keyWords, w12, w13, w14, w15) {
+        const st = [0x61707865, 0x3320646e, 0x79622d32, 0x6b206574].concat(keyWords, [w12 >>> 0, w13 >>> 0, w14 >>> 0, w15 >>> 0]);
+        const x = st.slice();
+        const qr = (a, b, c, d) => {
+            x[a] = (x[a] + x[b]) >>> 0; x[d] = MyNows.rotl((x[d] ^ x[a]) >>> 0, 16);
+            x[c] = (x[c] + x[d]) >>> 0; x[b] = MyNows.rotl((x[b] ^ x[c]) >>> 0, 12);
+            x[a] = (x[a] + x[b]) >>> 0; x[d] = MyNows.rotl((x[d] ^ x[a]) >>> 0, 8);
+            x[c] = (x[c] + x[d]) >>> 0; x[b] = MyNows.rotl((x[b] ^ x[c]) >>> 0, 7);
+        };
+        for (let r = 0; r < 10; r++) {
+            qr(0, 4, 8, 12); qr(1, 5, 9, 13); qr(2, 6, 10, 14); qr(3, 7, 11, 15);
+            qr(0, 5, 10, 15); qr(1, 6, 11, 12); qr(2, 7, 8, 13); qr(3, 4, 9, 14);
+        }
+        for (let i = 0; i < 16; i++) x[i] = (x[i] + st[i]) >>> 0;
+        return MyNows.wordsToBytes(x);
+    }
+    static chachaKeyWords(key) {
+        const k = new Array(8);
+        for (let i = 0; i < 8; i++) k[i] = MyNows.u32le(key, i * 4);
+        return k;
+    }
+    static chachaBlock(key, counter, nonce) {
+        return MyNows.chachaCore(MyNows.chachaKeyWords(key), Number(counter & 0xffffffffn), Number((counter >> 32n) & 0xffffffffn), MyNows.u32le(nonce, 0), MyNows.u32le(nonce, 4));
+    }
+    static chachaXor(key, counter, nonce, input) {
+        const k = MyNows.chachaKeyWords(key);
+        const out = new Uint8Array(input.length);
+        for (let off = 0; off < input.length; off += 64) {
+            const ctr = counter + BigInt(off / 64);
+            const blk = MyNows.chachaCore(k, Number(ctr & 0xffffffffn), Number((ctr >> 32n) & 0xffffffffn), MyNows.u32le(nonce, 0), MyNows.u32le(nonce, 4));
+            const n = Math.min(64, input.length - off);
+            for (let i = 0; i < n; i++) out[off + i] = input[off + i] ^ blk[i];
+        }
+        return out;
+    }
+
+    // HPS1 v9 的 ChaCha20：状态字 w12=1,2,3… 计数，w13..w15 来自 R（12 字节）
+    static hpsXor(key, R, input) {
+        const k = MyNows.chachaKeyWords(key);
+        const c = MyNows.u32le(R, 0), w14 = MyNows.u32le(R, 4), w15 = MyNows.u32le(R, 8);
+        const out = new Uint8Array(input.length);
+        let ctr = 1;
+        for (let off = 0; off < input.length; off += 64) {
+            const blk = MyNows.chachaCore(k, ctr++, c, w14, w15);
+            const n = Math.min(64, input.length - off);
+            for (let i = 0; i < n; i++) out[off + i] = input[off + i] ^ blk[i];
+        }
+        return out;
+    }
+
+    // ======================= Poly1305 =======================
+    static poly1305(key, msg) {
+        const r = MyNows.leBig(key.subarray(0, 16)) & 0x0ffffffc0ffffffc0ffffffc0fffffffn;
+        const s = MyNows.leBig(key.subarray(16, 32));
+        const p = (1n << 130n) - 5n;
+        let acc = 0n;
+        for (let i = 0; i < msg.length; i += 16) {
+            const blk = msg.subarray(i, Math.min(i + 16, msg.length));
+            const n = MyNows.leBig(blk) + (1n << BigInt(8 * blk.length));
+            acc = ((acc + n) * r) % p;
+        }
+        return MyNows.bigLE((acc + s) & ((1n << 128n) - 1n), 16);
+    }
+
+    // ======================= JCT (章节图片请求体 jct) =======================
+    static jctSchedule(rand) {
+        const T = [0x05023e7d, 0xe698aba7, 0x8d3a84a7, 0x7c39ad9f, 0xbc68a3db, 0xfeaa9a74, 0x400e1572, 0x1dd731d4,
+            0x5ad5c074, 0xd3849798, 0x5cd235dd, 0xd6903e33, 0xdf6ba918, 0xa3418a67, 0x7c3e4c45, 0x14e3fd0b];
+        const ROT = [27, 23, 19, 15, 11, 7, 3, 30];
+        const kw = new Array(8);
+        for (let i = 0; i < 8; i++) kw[i] = MyNows.rotr((T[i] ^ T[i + 8]) >>> 0, ROT[i]);
+        const K = MyNows.wordsToBytes(kw);
+        const H = MyNows.blake2sKeyed(K, MyNows.concat(MyNows.utf8("Mynos.JCT/v1/key"), rand.subarray(0, 16)));
+        const counter = BigInt(MyNows.u32le(rand, 16)) << 32n;
+        return { H: H, counter: counter, nonce: rand.subarray(20, 28) };
+    }
+    static encryptJct(plain) {
+        const pt = typeof plain === "string" ? MyNows.utf8(plain) : plain;
+        const rand = MyNows.randBytes(28);
+        const header = MyNows.concat(new Uint8Array([0x4a, 0x43, 0x54, 0x01, 0x02]), rand);
+        const sch = MyNows.jctSchedule(rand);
+        const block0 = MyNows.chachaBlock(sch.H, sch.counter, sch.nonce);
+        const ct = MyNows.chachaXor(sch.H, sch.counter + 1n, sch.nonce, pt);
+        const polyMsg = MyNows.concat(header, new Uint8Array(MyNows.pad16(header.length)), ct, new Uint8Array(MyNows.pad16(ct.length)), MyNows.bigLE(BigInt(header.length), 8), MyNows.bigLE(BigInt(ct.length), 8));
+        const tag = MyNows.poly1305(block0.subarray(0, 32), polyMsg);
+        const raw = MyNows.concat(header, ct, tag);
+        // base64url（无填充）
+        const B64U = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+        let out = "";
+        for (let i = 0; i < raw.length; i += 3) {
+            const b0 = raw[i], b1 = i + 1 < raw.length ? raw[i + 1] : 0, b2 = i + 2 < raw.length ? raw[i + 2] : 0;
+            const v = (b0 << 16) | (b1 << 8) | b2;
+            const n = Math.min(3, raw.length - i) + 1;
+            for (let j = 0; j < n; j++) out += B64U[(v >> (18 - 6 * j)) & 63];
+        }
+        return out;
+    }
+
+    // ======================= MNS sign1 / sign2 / nativeGetSign =======================
+    static deriveMnsKey(algo) {
+        const A = [0xb8d5c2b9, 0xbe80068d, 0x5c162e19, 0x255cafbe, 0xd0fcd202, 0x7df5298f, 0xf294db40, 0xce7f2f8b, 0xbf25c2c6, 0x0ea3e8ee, 0xc2a5ab6b, 0x291702ec, 0xfbbd72fc, 0x00987c0e, 0xbf58042c, 0xf19e6c3e];
+        const B = [0xa3619f27, 0x5c8db4e1, 0xf0726a39, 0x19b5c8d3, 0x847ea162, 0xd6c32f95, 0x2a91e7b4, 0x6fb048cd, 0xb7931d6e, 0x43ea8c21, 0x9d64f5b8, 0xe21870af, 0x357bc942, 0xca4e16d9, 0x7082ab35, 0x1fc6d893];
+        const C = [3, 7, 11, 15, 19, 23, 27, 31, 5, 9, 13, 17, 21, 25, 29, 1];
+        const base = (algo - 1) * 8;
+        const w = new Array(8);
+        for (let j = 0; j < 8; j++) w[j] = MyNows.rotl((A[base + j] ^ B[base + j]) >>> 0, C[base + j]);
+        return MyNows.wordsToBytes(w);
+    }
+    static mnsStream(algo, key, data) {
+        const k = MyNows.chachaKeyWords(key);
+        let s0 = k[0], s1 = k[1], s2 = k[2], s3 = (k[3] ^ algo) >>> 0;
+        const rA = algo === 1 ? 5 : 7, rT = algo === 1 ? 13 : 15, rB = algo === 1 ? 9 : 11, rC = algo === 1 ? 17 : 19;
+        const out = new Uint8Array(data.length);
+        const n = data.length;
+        for (let i = 0; i < n; i++) {
+            const x = algo === 1 ? data[i] : data[n - 1 - i];
+            const a = (MyNows.rotl((s0 + 0x9e3779b9 + ((s3 ^ x) >>> 0)) >>> 0, rA) ^ s1) >>> 0;
+            const t = MyNows.rotl((s2 + s3 + 0x7f4a7c15) >>> 0, rT);
+            const b = (MyNows.rotl((((i + a) >>> 0) ^ s1) >>> 0, rB) + s2) >>> 0;
+            const c = (a ^ t) >>> 0;
+            s3 = (MyNows.rotl((b ^ s3) >>> 0, rC) + i) >>> 0;
+            out[i] = x ^ ((t >>> ((i * 8) & 0x18)) & 0xff);
+            s0 = a; s1 = b; s2 = c;
+        }
+        return out;
+    }
+    static mnsBuffer(algo, data) {
+        const key = MyNows.deriveMnsKey(algo);
+        const ct = MyNows.mnsStream(algo, key, data);
+        const len = data.length;
+        const hdr = new Uint8Array(12);
+        hdr[0] = 0x4d; hdr[1] = 0x4e; hdr[2] = 0x53; hdr[3] = algo;
+        let l = BigInt(len);
+        for (let j = 0; j < 8; j++) { hdr[4 + j] = Number(l & 0xffn); l >>= 8n; }
+        return { key: key, buf: MyNows.concat(hdr, ct) };
+    }
+    static sign1(data) {
+        if (typeof data === "string") data = MyNows.utf8(data);
+        const r = MyNows.mnsBuffer(1, data);
+        return MyNows.hex(MyNows.blake2sKeyed(r.key, r.buf));
+    }
+    static sign2(data) {
+        if (typeof data === "string") data = MyNows.utf8(data);
+        const r = MyNows.mnsBuffer(2, data);
+        const D = MyNows.blake2sKeyed(r.key, r.buf);
+        const h = MyNows.b2iv();
+        h[0] = (h[0] ^ 0x01010000 ^ (0x20 << 8) ^ 32) >>> 0;
+        const kb = new Uint8Array(64); kb.set(r.key);
+        MyNows.b2compress(h, kb, 0, 64, false);
+        const Bb = new Uint8Array(64);
+        Bb[0] = 0x4d; Bb[1] = 0x4e; Bb[2] = 0x53; Bb[3] = 0x32; Bb[4] = 0x46;
+        let l = BigInt(data.length);
+        for (let j = 0; j < 8; j++) { Bb[5 + j] = Number(l & 0xffn); l >>= 8n; }
+        Bb.set(D, 13);
+        MyNows.b2compress(h, Bb, 0, 109, true);
+        return MyNows.hex(MyNows.wordsToBytes(h));
+    }
+    static md5(msg) {
+        const MD5_S = [7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21];
+        const MD5_K = new Array(64);
+        for (let i = 0; i < 64; i++) MD5_K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296) >>> 0;
+        const len = msg.length;
+        const padLen = ((len + 8) >> 6 << 6) + 64;
+        const m = new Uint8Array(padLen);
+        m.set(msg); m[len] = 0x80;
+        let bits = BigInt(len) * 8n;
+        for (let i = 0; i < 8; i++) { m[padLen - 8 + i] = Number(bits & 0xffn); bits >>= 8n; }
+        let a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476;
+        const M = new Array(16);
+        for (let off = 0; off < padLen; off += 64) {
+            for (let i = 0; i < 16; i++) M[i] = MyNows.u32le(m, off + i * 4);
+            let A = a0, B = b0, Cc = c0, D = d0;
+            for (let i = 0; i < 64; i++) {
+                let F, g;
+                if (i < 16) { F = (B & Cc) | (~B & D); g = i; }
+                else if (i < 32) { F = (D & B) | (~D & Cc); g = (5 * i + 1) % 16; }
+                else if (i < 48) { F = B ^ Cc ^ D; g = (3 * i + 5) % 16; }
+                else { F = Cc ^ (B | ~D); g = (7 * i) % 16; }
+                F = (F + A + MD5_K[i] + M[g]) >>> 0;
+                A = D; D = Cc; Cc = B;
+                B = (B + MyNows.rotl(F, MD5_S[i])) >>> 0;
+            }
+            a0 = (a0 + A) >>> 0; b0 = (b0 + B) >>> 0; c0 = (c0 + Cc) >>> 0; d0 = (d0 + D) >>> 0;
+        }
+        const out = new Uint8Array(16);
+        const ws = [a0, b0, c0, d0];
+        for (let i = 0; i < 4; i++) {
+            out[i * 4] = ws[i] & 0xff; out[i * 4 + 1] = (ws[i] >>> 8) & 0xff;
+            out[i * 4 + 2] = (ws[i] >>> 16) & 0xff; out[i * 4 + 3] = (ws[i] >>> 24) & 0xff;
+        }
+        return out;
+    }
+    static hmacMd5(key, msg) {
+        if (key.length > 64) key = MyNows.md5(key);
+        const k = new Uint8Array(64); k.set(key);
+        const ip = new Uint8Array(64 + msg.length), op = new Uint8Array(80);
+        for (let i = 0; i < 64; i++) { ip[i] = k[i] ^ 0x36; op[i] = k[i] ^ 0x5c; }
+        ip.set(msg, 64);
+        op.set(MyNows.md5(ip), 64);
+        return MyNows.md5(op);
+    }
+    static nativeGetSign(s) {
+        const a = Array.from(s).reverse();
+        for (let i = 0; i + 1 < a.length; i += 2) { const t = a[i]; a[i] = a[i + 1]; a[i + 1] = t; }
+        return MyNows.hex(MyNows.hmacMd5(MyNows.utf8("kB7lZ9sI1qQ1wB7c"), MyNows.utf8(a.join(""))));
+    }
+
+    // ======================= HPS1 v9 表单加密封装 =======================
+    static tlv(parts) {
+        const bufs = [];
+        for (let i = 0; i < parts.length; i++) {
+            const p = parts[i];
+            const b = (p instanceof Uint8Array) ? p : MyNows.utf8(String(p));
+            const len = new Uint8Array(4);
+            const n = b.length;
+            len[0] = (n >>> 24) & 255; len[1] = (n >>> 16) & 255; len[2] = (n >>> 8) & 255; len[3] = n & 255;
+            bufs.push(len, b);
+        }
+        return MyNows.concat(...bufs);
+    }
+    static sha256(d) { return new Uint8Array(Convert.sha256(MyNows.toAB(d))); }
+    static hmac256(k, d) { return new Uint8Array(Convert.hmac(MyNows.toAB(k), MyNows.toAB(d), "sha256")); }
+    static hpsTag(key, R, aad, ct) {
+        const c = MyNows.u32le(R, 0);
+        const pk = MyNows.chachaCore(MyNows.chachaKeyWords(key), 0, c, MyNows.u32le(R, 4), MyNows.u32le(R, 8)).subarray(0, 32);
+        const macData = MyNows.concat(aad, new Uint8Array(MyNows.pad16(aad.length)), ct, new Uint8Array(MyNows.pad16(ct.length)), MyNows.bigLE(BigInt(aad.length), 8), MyNows.bigLE(BigInt(ct.length), 8));
+        return MyNows.poly1305(pk, macData);
+    }
+    static sealBody(ptText, ts, tid, aid) {
+        const pt = MyNows.utf8(ptText);
+        if (pt.length < 2 || pt.length > 8 * 1024 * 1024) throw new Error("HPS1 plaintext size invalid");
+        if (pt[0] !== 0x7b || pt[pt.length - 1] !== 0x7d) throw new Error("HPS1 plaintext must be JSON object");
+        const sm = "v9";
+        const aad = MyNows.tlv(["HPS1", sm, "POST", ts, tid, aid]);
+        const d1 = MyNows.tlv(["HPS1", "v9", ts, aid, tid]);
+        const R = MyNows.randBytes(12);
+        const prk = MyNows.hmac256(R, MyNows.sha256(d1));
+        const info = MyNows.utf8("Hermes.ParametersSafety/v1/" + sm);
+        const t1 = MyNows.hmac256(prk, MyNows.concat(info, new Uint8Array([1])));
+        const ct = MyNows.hpsXor(t1, R, pt);
+        const tag = MyNows.hpsTag(t1, R, aad, ct);
+        const raw = MyNows.concat(R, tag, ct);
+        const b64 = Convert.encodeBase64(MyNows.toAB(raw));
+        return JSON.stringify({ v: 1, sm: sm, data: String(b64) });
+    }
+
+    // ======================= 响应解密 / 图片解密 =======================
+    static unpad(bytes) {
+        if (!bytes.length) return bytes;
+        const p = bytes[bytes.length - 1];
+        if (p >= 1 && p <= 16 && p <= bytes.length) {
+            let ok = true;
+            for (let i = bytes.length - p; i < bytes.length; i++) if (bytes[i] !== p) { ok = false; break; }
+            if (ok) return bytes.subarray(0, bytes.length - p);
+        }
+        return bytes;
+    }
+    static parseEnvelope(text) {
+        let j;
+        try { j = JSON.parse(text); } catch (e) { throw new Error("接口返回非 JSON: " + String(text).slice(0, 80)); }
+        if (j && j.sy && typeof j.syd === "string" && j.sy.sk && j.sy.sk[0]) {
+            const key = new Uint8Array(Convert.decodeBase64(j.sy.sk[0]));
+            const ct = new Uint8Array(Convert.decodeBase64(j.syd));
+            const dec = new Uint8Array(Convert.decryptAesEcb(MyNows.toAB(ct), MyNows.toAB(key)));
+            const plain = Convert.decodeUtf8(MyNows.toAB(MyNows.unpad(dec)));
+            j.data = JSON.parse(plain);
+        }
+        if (!j || j.s !== 1) {
+            const msg = j && (j.msg || j.message || j.m) ? (j.msg || j.message || j.m) : "";
+            throw new Error("接口错误(s=" + (j ? j.s : "?") + (j && j.e !== undefined ? ",e=" + j.e : "") + ")" + (msg ? " " + msg : ""));
+        }
+        return j.data;
+    }
+    static decryptImage(data, keyB64) {
+        const ct = MyNows.u8(data);
+        if (!keyB64) return ct;
+        if (ct.length === 0 || ct.length % 16 !== 0) return ct;
+        try {
+            const key = new Uint8Array(Convert.decodeBase64(keyB64));
+            const dec = new Uint8Array(Convert.decryptAesEcb(MyNows.toAB(ct), MyNows.toAB(key)));
+            return MyNows.unpad(dec);
+        } catch (e) {
+            return ct;
+        }
+    }
+
+    // ======================= 请求头与请求 =======================
+    static urlPath(url) { return String(url).replace(/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\/[^\/]+/, ""); }
+    static isCoverHost(url) { return /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\/([^\/]+\.)?chinaz\.cdn\.bcebos\.com([:\/]|$)/i.test(String(url)); }
+
+    static apiHeaders(path, ts) {
+        const sig = MyNows.nativeGetSign(encodeURIComponent(path) + MyNows.TID + ts);
+        return {
+            "User-Agent": MyNows.UA,
+            "Accept-Encoding": "gzip",
+            "Connection": "Keep-Alive",
+            "Cache-Control": "public,max-age=600",
+            "ts": ts,
+            "sig": sig,
+            "referer": MyNows.APP_ID,
+            "v": MyNows.VER,
+            "vc": MyNows.VC,
+            "tid": MyNows.TID,
+        };
+    }
+    static coverHeaders(path, ts) {
+        const sig = MyNows.sign1(encodeURIComponent(path) + MyNows.TID + ts);
+        return {
+            "referer": MyNows.APP_ID,
+            "ts": ts,
+            "tid": MyNows.TID,
+            "v": MyNows.VER,
+            "vc": MyNows.VC,
+            "sig": sig,
+            "User-Agent": MyNows.UA,
+            "Accept-Encoding": "gzip",
+        };
+    }
+    static readerHeaders(path, tsNum) {
+        const ts = String(tsNum);
+        const obj = { vt: tsNum, lc: 0, wt: 0, at: 0, tid: MyNows.TID, uid: "", st: String(tsNum - 4000), tk: "", ps: MyNows.PS };
+        const jct = MyNows.encryptJct(JSON.stringify(obj));
+        const js = MyNows.nativeGetSign(jct);
+        const sig = MyNows.sign2(MyNows.utf8(encodeURIComponent(path) + js + MyNows.TID + MyNows.APP_ID + ts));
+        return {
+            "jct": jct,
+            "js": js,
+            "referer": MyNows.APP_ID,
+            "ts": ts,
+            "tid": MyNows.TID,
+            "v": MyNows.VER,
+            "vc": MyNows.VC,
+            "sig": sig,
+            "User-Agent": MyNows.UA,
+            "Accept-Encoding": "gzip",
+            "Connection": "Keep-Alive",
+            "Cache-Control": "public,max-age=3600",
+        };
+    }
+
+    async request(method, path, body) {
+        let lastErr = "";
+        for (let i = 0; i < MyNows.HOSTS.length; i++) {
+            const host = MyNows.HOSTS[i];
+            try {
+                const ts = String(Date.now());
+                const headers = MyNows.apiHeaders(path, ts);
+                let data;
+                if (method !== "GET" && body !== undefined && body !== null) {
+                    let text = typeof body === "string" ? body : JSON.stringify(body);
+                    if (method === "POST") text = MyNows.sealBody(text, ts, MyNows.TID, MyNows.APP_ID);
+                    data = text;
+                    headers["Content-Type"] = "application/json; charset=utf-8";
+                }
+                const res = await Network.sendRequest(method, "https://" + host + path, headers, data);
+                if (res.status !== 200) { lastErr = "HTTP " + res.status; continue; }
+                return MyNows.parseEnvelope(res.body);
+            } catch (e) {
+                lastErr = String(e && e.message ? e.message : e);
+            }
+        }
+        throw new Error("喵诺斯接口请求失败: " + lastErr);
+    }
+    apiGet(path) { return this.request("GET", path, undefined); }
+    apiPost(path, body) { return this.request("POST", path, body); }
+
+    // ======================= 数据映射工具 =======================
+    static splitSlash(s) {
+        return String(s || "").split("/").map(x => x.trim()).filter(x => x.length > 0);
+    }
+    makeComic(raw) {
+        if (!raw) return null;
+        const id = raw.id || raw.relationId || "";
+        if (!id) return null;
+        const authors = raw.authors || raw.creators || "";
+        return new Comic({
+            id: String(id),
+            title: String(raw.name || raw.title || ""),
+            subTitle: typeof authors === "string" ? authors : "",
+            cover: String(raw.coverUrl || ""),
+            tags: MyNows.splitSlash(raw.tags),
+            description: String(raw.description || ""),
+        });
+    }
+    pageResult(d, page) {
+        const list = (d && Array.isArray(d.its)) ? d.its : [];
+        const comics = [];
+        for (let i = 0; i < list.length; i++) {
+            const c = this.makeComic(list[i]);
+            if (c) comics.push(c);
+        }
+        let maxPage;
+        if (d && d.n) maxPage = page + 1;
+        else if (comics.length === 0 && page > 1) maxPage = page - 1;
+        else maxPage = page;
+        return { comics: comics, maxPage: maxPage };
+    }
+
+    // ======================= 发现页 =======================
+    explore = [
+        {
+            title: "推荐",
+            type: "multiPageComicList",
+            optionList: [
+                { label: "频道", type: "select", default: "nansheng", options: ["nansheng-男生", "nvsheng-女生", "maoxian-冒险", "danmei-耽美", "hanman-韩漫", "riman-日漫"] },
+            ],
+            load: async (page, options, filters) => {
+                const f = filters || {};
+                const channel = f["频道"] || (options && options[0]) || "nansheng";
+                const p = Math.max(1, Number(page) || 1);
+                const d = await this.apiGet(`/api/content/item/home/${channel}/${p}.bc`);
+                return this.pageResult(d, p);
+            },
+        },
+        {
+            title: "书库",
+            type: "multiPageComicList",
+            optionList: [
+                { label: "排序", type: "select", default: "update", options: ["update-最近更新", "debut-最新上架", "score-评分最高"] },
+                { label: "分类", type: "select", default: "all", options: [
+                    "all-全部", "e0b74897-恋爱", "c86edb54-搞笑", "75ccebcf-冒险", "2e80c8b3-都市", "9edeacbe-奇幻",
+                    "33137433-热血", "0fa79175-现代", "86dd20bb-浪漫", "834fd70d-校园", "cab0074f-玄幻", "7c1753ed-悬疑",
+                    "031be9bf-耽美", "a958e726-古风", "6ab91147-魔幻", "ad4574f2-大女主", "88912b85-欧风", "5dc454e5-修真",
+                    "c26c4a02-同人", "a7beb0a8-科幻",
+                ] },
+                { label: "标签", type: "select", default: "all", options: [
+                    "all-全部", "9edeacbe-奇幻", "75ccebcf-冒险", "c86edb54-搞笑", "2e80c8b3-都市", "e0b74897-恋爱",
+                    "834fd70d-校园", "943e6d33-日常", "6966efd6-纯爱", "262b4d91-爱情", "a7beb0a8-科幻", "6970aaf5-欢乐向",
+                    "33137433-热血", "4325d9d9-剧情", "b98ebca0-治愈", "7c1753ed-悬疑", "a958e726-古风", "72d8c9c1-穿越",
+                    "cab0074f-玄幻", "da01bb1c-战斗", "7528a810-青春", "72bd4f87-格斗", "adcbe2bc-轻小说", "031be9bf-耽美",
+                    "66bfdeff-魔法", "92c38d1f-职场", "aefcbfca-生活", "47350921-异能", "061de97f-总裁", "ad4574f2-大女主",
+                    "29a912df-亲情", "68c87432-逆袭", "75de65e2-重生", "cca2ea29-少年", "0530e6fe-神鬼", "54b1fbc7-甜宠",
+                    "6ab91147-魔幻", "233e3e1a-复仇", "7cf5a4ac-唯美", "13f5530b-惊悚", "bebcce1c-灵异", "fb13cefe-竞技",
+                    "c89be5f6-四格", "69097442-萌系", "795c6eb3-少女",
+                ] },
+                { label: "地区", type: "select", default: "all", options: ["all-全部", "cn-国漫", "jp-日漫", "kr-韩漫"] },
+                { label: "状态", type: "select", default: "all", options: ["all-全部", "serialize-连载", "finished-完结"] },
+            ],
+            load: async (page, options, filters) => {
+                const f = filters || {};
+                const opt = options || [];
+                const sort = f["排序"] || opt[0] || "update";
+                const cat = f["分类"] || opt[1] || "all";
+                const tag = f["标签"] || opt[2] || "all";
+                const region = f["地区"] || opt[3] || "all";
+                const serialize = f["状态"] || opt[4] || "all";
+                const p = Math.max(1, Number(page) || 1);
+                const d = await this.apiGet(`/api/library/list/comic/${cat}/${tag}/${region}/${serialize}/${sort}/${p}.bc`);
+                return this.pageResult(d, p);
+            },
+        },
+        {
+            title: "更新",
+            type: "multiPageComicList",
+            optionList: [
+                { label: "列表", type: "select", default: "update", options: ["update-最近更新", "new-最新上架"] },
+            ],
+            load: async (page, options, filters) => {
+                const f = filters || {};
+                const kind = f["列表"] || (options && options[0]) || "update";
+                const p = Math.max(1, Number(page) || 1);
+                const path = kind === "new" ? `/api/content/new/${p}.bc` : `/api/content/update/page/${p}.bc`;
+                const d = await this.apiGet(path);
+                return this.pageResult(d, p);
+            },
+        },
+    ];
+
+    // ======================= 搜索 =======================
+    search = {
+        // VeneraX 真实调用签名是 (keyword, searchOption, page, filters)；接口只返回一页，这里只取 keyword。
+        load: async (keyword) => {
+            const kw = String(keyword || "").trim();
+            if (!kw) return { comics: [], maxPage: 1 };
+            const clientTime = Date.now();
+            const traceId = MyNows.randomHex(16);
+            const body = {
+                keywords: kw,
+                source: "input",
+                sourceId: "",
+                clientTime: clientTime,
+                token: "",
+                userId: "",
+                traceId: traceId,
+                appId: MyNows.APP_ID,
+                sign: MyNows.hex(MyNows.md5(MyNows.utf8(MyNows.APP_ID + traceId + clientTime + "kJ9qG3lQ"))),
+            };
+            const d = await this.apiPost("/api/search/keywords", body);
+            const list = Array.isArray(d) ? d : [];
+            const comics = [];
+            for (let i = 0; i < list.length; i++) {
+                const e = list[i];
+                if (!e) continue;
+                const c = e.comic && e.comic.id ? e.comic : (e.type === "comic" && e.id ? e : null);
+                if (!c) continue;
+                const mc = this.makeComic(c);
+                if (mc) comics.push(mc);
+            }
+            return { comics: comics, maxPage: 1 };
+        },
+    };
+
+    // ======================= 漫画 =======================
+    async loadInfo(id) {
+        const cid = String(id);
+        const res = await Promise.all([
+            this.apiGet(`/api/comic/details/${cid}.bc`),
+            this.apiGet(`/api/comic/chapters/${cid}.bc`),
+            this.apiGet(`/api/recommend/comic/${cid}.bc`).catch(() => []),
+        ]);
+        const det = res[0] || {};
+        const chs = res[1] || {};
+        const recRaw = Array.isArray(res[2]) ? res[2] : [];
+        const base = (det.baseInfo) ? det.baseInfo : det;
+        const title = String(base.name || det.name || "");
+        const cover = String(base.coverUrl || det.coverUrl || "");
+        const description = String(base.description || "");
+        const statusMap = { serialize: "连载中", finished: "已完结" };
+        const regionMap = { cn: "国漫", jp: "日漫", kr: "韩漫" };
+        const tags = {};
+        const cats = MyNows.splitSlash(base.categores);
+        if (cats.length) tags["分类"] = cats;
+        const tgs = MyNows.splitSlash(base.tags);
+        if (tgs.length) tags["标签"] = tgs;
+        if (base.regions) tags["地区"] = [regionMap[base.regions] || String(base.regions)];
+        if (base.serializeStatus) tags["状态"] = [statusMap[base.serializeStatus] || String(base.serializeStatus)];
+        if (base.authors) tags["作者"] = [String(base.authors)];
+        const rawList = Array.isArray(chs.chapters) ? chs.chapters.slice() : [];
+        rawList.sort((a, b) => (Number(a.sort) || 0) - (Number(b.sort) || 0));
+        const eps = new Map();
+        for (let i = 0; i < rawList.length; i++) {
+            const c = rawList[i];
+            if (!c || !c.id) continue;
+            eps.set(String(c.id), String(c.title || ("第" + (i + 1) + "话")));
+        }
+        const chapters = new Map();
+        if (eps.size > 0) chapters.set("正文", eps);
+        const recommend = [];
+        for (let i = 0; i < recRaw.length; i++) {
+            const mc = this.makeComic(recRaw[i]);
+            if (mc) recommend.push(mc);
+        }
+        const score = Number(base.score);
+        return new ComicDetails({
+            title: title,
+            subTitle: String(base.authors || ""),
+            cover: cover,
+            description: description,
+            tags: tags,
+            chapters: chapters,
+            recommend: recommend,
+            stars: (isFinite(score) && score > 0) ? score / 2 : null,
+        });
+    }
+
+    async loadEp(comicId, epId) {
+        const d = await this.apiGet(`/api/comic/chapters/image/${String(epId)}.bc`);
+        const base = String((d && d.imageBaseUrl) || "").replace(/\/+$/, "");
+        const rawList = (d && Array.isArray(d.images)) ? d.images.slice() : [];
+        rawList.sort((a, b) => (Number(a.sort) || 0) - (Number(b.sort) || 0));
+        const images = [];
+        for (let i = 0; i < rawList.length; i++) {
+            const im = rawList[i];
+            if (!im) continue;
+            const rel = String(im.accessUrl || "");
+            if (!rel) continue;
+            const url = /^https?:\/\//i.test(rel) ? rel : (base + "/" + rel.replace(/^\/+/, ""));
+            this._imgKeys[url] = String(im.secretKey || "");
+            images.push(url);
+        }
+        return { images: images };
+    }
+
+    onImageLoad(url, comicId, epId) {
+        const u = String(url);
+        const key = this._imgKeys[u];
+        if (key !== undefined) {
+            const headers = MyNows.readerHeaders(MyNows.urlPath(u), Date.now());
+            return {
+                headers: headers,
+                // onResponse 必须返回 ArrayBuffer：Dart 侧结果经过 _jsToDart 会变成 Uint8List / List<int>。
+                onResponse: (data) => MyNows.toAB(MyNows.decryptImage(data, key)),
+            };
+        }
+        if (MyNows.isCoverHost(u)) {
+            return { headers: MyNows.coverHeaders(MyNows.urlPath(u), String(Date.now())) };
+        }
+        return {};
+    }
+
+    onThumbnailLoad(url) {
+        const u = String(url);
+        if (MyNows.isCoverHost(u)) {
+            return { headers: MyNows.coverHeaders(MyNows.urlPath(u), String(Date.now())) };
+        }
+        return {};
+    }
+
+    comic = {
+        loadInfo: async (id) => await this.loadInfo(id),
+        loadEp: async (comicId, epId) => await this.loadEp(comicId, epId),
+        onImageLoad: (url, comicId, epId) => this.onImageLoad(url, comicId, epId),
+        onThumbnailLoad: (url) => this.onThumbnailLoad(url),
+    };
+}
