@@ -131,10 +131,13 @@ async function step(name, fn) {
     }
 }
 
-// ---------- 2.1 发现页（单页：推荐频道） ----------
+// ---------- 2.1 发现页（单页：书库排序；不再使用已下架的 home 推荐流） ----------
+let freshComic = null, freshEp = null, freshEpCount = 0;
 await step("search 一人之下", async () => {
     const r = await inst.search.load("一人之下", 1, [], {});
     if (!r.comics.length || r.comics.length > 10) throw new Error("unexpected count " + r.comics.length);
+    const detail = await inst.comic.loadInfo(r.comics[0].id);
+    if (!detail.title || !detail.chapters.size) throw new Error("搜索首条详情不可用 id=" + r.comics[0].id);
     return "count=" + r.comics.length + " first=" + r.comics[0].title + " id=" + r.comics[0].id;
 });
 
@@ -145,20 +148,51 @@ await step("发现页只有 1 个 explore，且 title 仍为历史已登记的�
     return "explore=[" + inst.explore[0].title + "] category.title=" + inst.category.title;
 });
 
-await step("发现页-推荐-男生频道 p1（filters 映射）", async () => {
-    const r = await inst.explore[0].load(1, ["nansheng"], { "频道": "nansheng" });
+await step("发现页 optionList 只声明官方两项排序，默认上线日期 debut", async () => {
+    const g = inst.explore[0].optionList[0];
+    if (g.label !== "排序" || g.default !== "debut" || g.options.join("|") !== "debut-上线日期|score-评分最高") throw new Error(JSON.stringify(g));
+    return "options=" + g.options.join(",");
+});
+await step("发现页默认（filters=debut）p1：15 条且首条详情/章节/图片列表可用", async () => {
+    const orig = inst.apiGet;
+    let path = "";
+    inst.apiGet = async function (p) { path = p; return await orig.call(this, p); };
+    let r;
+    try { r = await inst.explore[0].load(1, ["debut"], { "排序": "debut" }); } finally { inst.apiGet = orig; }
+    if (path !== "/api/library/list/comic/all/all/all/all/debut/1.bc") throw new Error("path=" + path);
     if (r.comics.length !== 15 || r.maxPage < 2) throw new Error("len=" + r.comics.length + " maxPage=" + r.maxPage);
-    return "len=15 maxPage=" + r.maxPage + " first=" + r.comics[0].title;
+    const first = r.comics[0];
+    freshComic = first.id;
+    const info = await inst.comic.loadInfo(freshComic);
+    if (!info.title || !info.chapters.size) throw new Error("详情无章节 id=" + freshComic);
+    const group = info.chapters.get("正文");
+    freshEp = [...group.keys()][0];
+    const ep = await inst.comic.loadEp(freshComic, freshEp);
+    if (!ep.images.length) throw new Error("图片列表为空");
+    freshEpCount = ep.images.length;
+    return "path=" + path + " len=15 maxPage=" + r.maxPage + " first=" + first.title + " id=" + freshComic + " chapters=" + group.size + " images=" + freshEpCount;
 });
-await step("发现页-推荐-耽美频道 p1（options 位置回退）", async () => {
-    const r = await inst.explore[0].load(1, ["danmei"], {});
-    if (!r.comics.length) throw new Error("empty");
-    return "len=" + r.comics.length + " maxPage=" + r.maxPage + " first=" + r.comics[0].title;
-});
-await step("发现页-推荐-韩漫频道 p1（显示名兜底）", async () => {
-    const r = await inst.explore[0].load(1, [], { "频道": "韩漫" });
-    if (!r.comics.length) throw new Error("empty");
-    return "len=" + r.comics.length + " maxPage=" + r.maxPage + " first=" + r.comics[0].title;
+await step("发现页排序：debut / score / 显示名 / 非法值与旧 update 兜底回 debut", async () => {
+    const orig = inst.apiGet, paths = [];
+    inst.apiGet = async function (p) { paths.push(p); return await orig.call(this, p); };
+    let r0, r1, r2, r3;
+    try {
+        r0 = await inst.explore[0].load(1, ["debut"], {});
+        r1 = await inst.explore[0].load(2, [], { "排序": "评分最高" });
+        r2 = await inst.explore[0].load(1, ["no-such-sort"], {});
+        r3 = await inst.explore[0].load(1, ["update"], { "排序": "最近更新" });
+    } finally { inst.apiGet = orig; }
+    if (r0.comics.length !== 15 || r1.comics.length !== 15 || r2.comics.length !== 15 || r3.comics.length !== 15) throw new Error("unexpected len " + [r0, r1, r2, r3].map(r => r.comics.length).join(","));
+    const wantPaths = [
+        "/api/library/list/comic/all/all/all/all/debut/1.bc",
+        "/api/library/list/comic/all/all/all/all/score/2.bc",
+        "/api/library/list/comic/all/all/all/all/debut/1.bc",
+        "/api/library/list/comic/all/all/all/all/debut/1.bc",
+    ];
+    if (paths.join("|") !== wantPaths.join("|")) throw new Error("paths=" + paths.join(" | "));
+    const d0 = await inst.comic.loadInfo(r0.comics[0].id), d1 = await inst.comic.loadInfo(r1.comics[0].id);
+    if (!d0.chapters.size || !d1.chapters.size) throw new Error("排序首条详情不可用");
+    return "debut=" + r0.comics[0].title + " | score-p2=" + r1.comics[0].title + " | 非法/旧值均回落到 debut";
 });
 
 // ---------- 2.2 分类页 / categoryComics 结构（模拟 VeneraX CategoryComicsPage） ----------
@@ -206,7 +240,7 @@ async function cat(category, param, picks, page, mustNonEmpty) {
 
 await step("分类页 parts：所有 categories/categoryParams 对齐且 label 全局唯一", async () => {
     const parts = inst.category.parts;
-    if (!Array.isArray(parts) || parts.length !== 5) throw new Error("parts.length=" + (parts && parts.length));
+    if (!Array.isArray(parts) || parts.length !== 7) throw new Error("parts.length=" + (parts && parts.length));
     const labels = new Set();
     for (const p of parts) {
         if (p.type !== "fixed" || p.itemType !== "category") throw new Error("part 类型错误 " + p.name);
@@ -214,7 +248,7 @@ await step("分类页 parts：所有 categories/categoryParams 对齐且 label �
         for (let i = 0; i < p.categories.length; i++) {
             if (labels.has(p.categories[i])) throw new Error("label 重复: " + p.categories[i]);
             labels.add(p.categories[i]);
-            if (!/^(home|lib|region|state|feed):[a-z0-9]+$/.test(p.categoryParams[i])) throw new Error("param 格式错误 " + p.categoryParams[i]);
+            if (!/^(lib|region|state|feed):[a-z0-9]+$/.test(p.categoryParams[i]) && !/^rank:[a-f0-9]{32}$/.test(p.categoryParams[i])) throw new Error("param 格式错误 " + p.categoryParams[i]);
         }
     }
     return parts.map(p => p.name + "(" + p.categories.length + ")").join(" / ");
@@ -224,7 +258,7 @@ await step("筛选 optionList：分组/选项 key/显示值与接口参数一致
     const gs = inst.categoryComics.optionList;
     if (gs.length !== 5) throw new Error("分组数=" + gs.length);
     const expectNames = ["分类", "标签", "地区", "状态", "排序"];
-    const expectCounts = [20, 45, 4, 3, 3]; // 包含 all-* 的「全部」项
+    const expectCounts = [20, 45, 4, 3, 2]; // 包含 all-* 的「全部」项；排序对齐官方两项
     const allowLabels = new Set(inst.category.parts.flatMap(p => p.categories));
     const allKeys = new Set();
     for (let i = 0; i < gs.length; i++) {
@@ -232,7 +266,7 @@ await step("筛选 optionList：分组/选项 key/显示值与接口参数一致
         if (g.label !== expectNames[i]) throw new Error("第 " + i + " 组 label=" + g.label);
         if (g.options.length !== expectCounts[i]) throw new Error(g.label + " 选项数=" + g.options.length + " 期望=" + expectCounts[i]);
         if (g.label !== "排序" && g.options[0] !== "all-" + g.options[0].slice(4)) throw new Error("首项不是 all: " + g.options[0]);
-        if (g.label === "排序" && g.options[0] !== "update-最近更新") throw new Error("排序首项不是 update: " + g.options[0]);
+        if (g.label === "排序" && g.options[0] !== "debut-上线日期") throw new Error("排序首项不是 debut-上线日期: " + g.options[0]);
         const keys = new Set();
         for (const s of g.options) {
             const cut = s.indexOf("-");
@@ -250,18 +284,18 @@ await step("筛选 optionList：分组/选项 key/显示值与接口参数一致
     const byName = Object.fromEntries(gs.map(g => [g.label, g]));
     if (byName["地区"].options.join("|") !== "all-全部|cn-国漫|jp-日漫|kr-韩漫") throw new Error("地区选项错误");
     if (byName["状态"].options.join("|") !== "all-全部|serialize-连载中|finished-已完结") throw new Error("状态选项错误");
-    if (byName["排序"].options.join("|") !== "update-最近更新|debut-最新上架|score-评分最高") throw new Error("排序选项错误");
+    if (byName["排序"].options.join("|") !== "debut-上线日期|score-评分最高") throw new Error("排序选项错误");
     return gs.map(g => g.label + "=" + g.options.length + "项/" + g.showWhen.length + "个分类可见").join(" / ");
 });
 
 await step("筛选可见性矩阵（showWhen）：各分类看到的选项组正确", async () => {
     const vis = l => visibleGroups(l).map(g => g.label).join(",");
     const expect = [
-        ["男生频道", ""], ["女生频道", ""], ["冒险频道", ""], ["耽美频道", ""], ["韩漫频道", ""], ["日漫频道", ""],
         ["全部漫画", "分类,标签,地区,状态,排序"], ["恋爱", "标签,地区,状态,排序"], ["科幻", "标签,地区,状态,排序"],
         ["全部地区", "分类,标签,地区,状态,排序"], ["国漫", "分类,标签,状态,排序"], ["日漫", "分类,标签,状态,排序"], ["韩漫", "分类,标签,状态,排序"],
         ["全部状态", "分类,标签,地区,状态,排序"], ["连载中", "分类,标签,地区,排序"], ["已完结", "分类,标签,地区,排序"],
         ["最近更新", ""], ["最新上架", ""],
+        ["综合·人气榜", ""], ["女生·韩漫榜", ""], ["男生·重生榜", ""],
     ];
     for (const [label, want] of expect) {
         const got = vis(label);
@@ -270,39 +304,23 @@ await step("筛选可见性矩阵（showWhen）：各分类看到的选项组正
     // 每个分组的默认选中值必须是该组第一个 key
     const p = pickOptions("全部漫画", {});
     const defKeys = p.groups.map((g, i) => p.options[i]);
-    if (defKeys.join(",") !== "all,all,all,all,update") throw new Error("默认选中=" + defKeys.join(","));
-    return "18 个分类标签的可见分组全部符合预期；默认选中=" + defKeys.join(",");
+    if (defKeys.join(",") !== "all,all,all,all,debut") throw new Error("默认选中=" + defKeys.join(","));
+    return "分类标签的可见分组全部符合预期；默认选中=" + defKeys.join(",");
 });
 
 // ---------- 2.3 分类页各栏目（真实调用 categoryComics.load） ----------
-const LIB_DEFAULT = "all/all/all/all/update/1.bc";
-const homeChecks = [
-    ["男生频道", "home:nansheng", "api.nansheng"], // 第三项仅用于提示，不参与比较
-    ["女生频道", "home:nvsheng"], ["冒险频道", "home:maoxian"], ["耽美频道", "home:danmei"],
-    ["韩漫频道", "home:hanman"], ["日漫频道", "home:riman"],
-];
-for (const [label, param] of homeChecks) {
-    const chan = param.slice(5);
-    await step("分类-推荐频道「" + label + "」", async () => {
-        const x = await cat(label, param, {}, 1, true);
-        const want = "/api/content/item/home/" + chan + "/1.bc";
-        if (x.path !== want) throw new Error("请求路径=" + x.path + " 期望=" + want);
-        if (x.options.length !== 0) throw new Error("频道不应带筛选 options=" + JSON.stringify(x.options));
-        return "len=" + x.r.comics.length + " maxPage=" + x.r.maxPage + " first=" + x.r.comics[0].title + " path=" + x.path;
-    });
-}
-
+const LIB_DEFAULT = "all/all/all/all/debut/1.bc";
 await step("分类-「全部漫画」默认筛选", async () => {
     const x = await cat("全部漫画", "lib:all", {}, 1);
     if (x.path !== "/api/library/list/comic/" + LIB_DEFAULT) throw new Error("path=" + x.path);
     if (x.r.comics.length !== 15) throw new Error("len=" + x.r.comics.length);
-    if (x.options.join(",") !== "all,all,all,all,update") throw new Error("options=" + x.options.join(","));
+    if (x.options.join(",") !== "all,all,all,all,debut") throw new Error("options=" + x.options.join(","));
     return "len=15 maxPage=" + x.r.maxPage + " first=" + x.r.comics[0].title;
 });
 await step("分类-「全部漫画」分页 p2 与 p1 不同", async () => {
-    const p1 = await inst.categoryComics.load("全部漫画", "lib:all", ["all", "all", "all", "all", "update"], 1);
+    const p1 = await inst.categoryComics.load("全部漫画", "lib:all", ["all", "all", "all", "all", "debut"], 1);
     const x = await cat("全部漫画", "lib:all", {}, 2);
-    if (x.path !== "/api/library/list/comic/all/all/all/all/update/2.bc") throw new Error("path=" + x.path);
+    if (x.path !== "/api/library/list/comic/all/all/all/all/debut/2.bc") throw new Error("path=" + x.path);
     if (!x.r.comics.length || x.r.comics[0].id === p1.comics[0].id) throw new Error("p2 与 p1 首页相同");
     return "len=" + x.r.comics.length + " maxPage=" + x.r.maxPage + " first=" + x.r.comics[0].title;
 });
@@ -322,7 +340,7 @@ await step("分类-「全部漫画」标签=恋爱 + 地区=国漫 + 状态=完�
 
 let presetsReport = [];
 for (const p of inst.category.parts) {
-    if (["推荐频道", "更新列表"].includes(p.name)) continue;
+    if (["更新列表"].includes(p.name) || p.name.endsWith("排行榜")) continue; // 更新流/榜单单独验证
     for (let i = 0; i < p.categories.length; i++) {
         const label = p.categories[i], param = p.categoryParams[i];
         if (["全部漫画"].includes(label)) continue; // 已单独测试
@@ -333,7 +351,7 @@ for (const p of inst.category.parts) {
             const seg = x.path.split("/");
             // /api/library/list/comic/{cat}/{tag}/{region}/{state}/{sort}/{page}.bc -> ["",api,library,list,comic,cat,tag,region,state,sort,page.bc]
             const got = { cat: seg[5], tag: seg[6], region: seg[7], state: seg[8], sort: seg[9], page: seg[10] };
-            const want = { cat: "all", tag: "all", region: "all", state: "all", sort: "update", page: "1.bc" };
+            const want = { cat: "all", tag: "all", region: "all", state: "all", sort: "debut", page: "1.bc" };
             if (kind === "lib") want.cat = arg;
             if (kind === "region") want.region = arg;
             if (kind === "state") want.state = arg;
@@ -359,7 +377,7 @@ await step("分类-「热血」(lib:33137433) 叠加 标签/地区/状态/排序
     if (x.groups.map(g => g.label).join(",") !== "标签,地区,状态,排序") throw new Error("groups=" + x.groups.map(g => g.label).join(","));
     return "len=" + x.r.comics.length + (x.r.comics[0] ? " first=" + x.r.comics[0].title : "");
 });
-await step("分类-「恋爱」(lib:e0b74897) 叠加 标签=奇幻 排序=最新上架", async () => {
+await step("分类-「恋爱」(lib:e0b74897) 叠加 标签=奇幻 排序=上线日期 debut", async () => {
     const x = await cat("恋爱", "lib:e0b74897", { "标签": "9edeacbe", "排序": "debut" }, 1, false);
     if (x.path !== "/api/library/list/comic/e0b74897/9edeacbe/all/all/debut/1.bc") throw new Error("path=" + x.path);
     return "len=" + x.r.comics.length + (x.r.comics[0] ? " first=" + x.r.comics[0].title : "");
@@ -399,16 +417,56 @@ await step("分类-更新列表分页 p2", async () => {
     if (x.r.comics[0].id === p1.r.comics[0].id) throw new Error("p2 首条与 p1 相同");
     return "len=" + x.r.comics.length + " maxPage=" + x.r.maxPage + " first=" + x.r.comics[0].title;
 });
+
+// ---------- 2.4 官方排行榜：三页 16 个榜单，逐个真接口核对请求/映射/详情入口 ----------
+const rankParts = inst.category.parts.filter(p => p.name.endsWith("排行榜"));
+if (rankParts.map(p => p.name).join(",") !== "综合排行榜,女生排行榜,男生排行榜") throw new Error("排行榜 parts=" + rankParts.map(p => p.name).join(","));
+if (rankParts.map(p => p.categories.length).join(",") !== "5,5,6") throw new Error("排行榜数量=" + rankParts.map(p => p.categories.length).join(","));
+let rankReport = [];
+for (const p of rankParts) {
+    for (let i = 0; i < p.categories.length; i++) {
+        const label = p.categories[i], param = p.categoryParams[i];
+        await step("分类排行榜「" + label + "」(" + param + ")", async () => {
+            const rankId = param.slice("rank:".length);
+            if (!/^[a-f0-9]{32}$/.test(rankId)) throw new Error("bad rankId " + rankId);
+            if (visibleGroups(label).length !== 0) throw new Error("榜单不应展示书库筛选项: " + visibleGroups(label).map(g => g.label).join(","));
+            const orig = inst.apiGet;
+            let captured = "", raw = null;
+            inst.apiGet = async function (p) { captured = p; raw = await orig.call(this, p); return raw; };
+            let r;
+            try { r = await inst.categoryComics.load(label, param, [], 1); } finally { inst.apiGet = orig; }
+            const want = "/api/rank/items/" + rankId + ".bc";
+            if (captured !== want) throw new Error("path=" + captured + " 期望=" + want);
+            if (!Array.isArray(raw) || raw.length === 0) throw new Error("原始榜单不是非空数组");
+            if (!r || !Array.isArray(r.comics) || r.maxPage !== 1) throw new Error("返回结构/分页错误 maxPage=" + (r && r.maxPage));
+            const rawIds = raw.filter(x => x && x.relationId).map(x => String(x.relationId));
+            const gotIds = r.comics.map(c => c.id);
+            if (rawIds.length === 0 || gotIds.join("|") !== rawIds.join("|")) throw new Error("映射顺序或 relationId 不一致 got=" + gotIds.length + " want=" + rawIds.length);
+            for (let k = 0; k < r.comics.length; k++) {
+                const c = r.comics[k], x = raw.find(it => String(it.relationId) === c.id);
+                if (!c.title || c.title !== String(x.name) || !c.cover || c.cover !== String(x.coverUrl)) throw new Error("第 " + (k + 1) + " 项标题/封面映射错误");
+                if (!Array.isArray(c.tags) || c.tags.length !== String(x.tags || "").split("/").map(s => s.trim()).filter(Boolean).length) throw new Error("第 " + (k + 1) + " 项标签映射错误");
+            }
+            const details = await inst.comic.loadInfo(gotIds[0]);
+            if (!details.title || !details.chapters || details.chapters.size < 1) throw new Error("榜首 relationId 详情不可用: " + gotIds[0]);
+            rankReport.push(label + ":" + r.comics.length);
+            return "len=" + r.comics.length + " maxPage=1 first=" + r.comics[0].title + " detail=" + details.title + " chapters=" + details.chapters.size;
+        });
+    }
+}
+ok("官方排行榜汇总（16 榜，首条详情/章节全部可用）", rankReport.length === 16, rankReport.join(" "));
 console.log("  [预设列表条数] " + presetsReport.join(" "));
 
-const CID = "fcd4a861cb76573ba725f05351f209f7";
-const EP = "eb59f319c907c7e85d16f5226d76b51a";
+// 2026-12-25 晚：旧首页推荐流里的历史漫画 ID 已被服务端下架（详情 s=0 / 章节 403），
+// 这里统一改用发现页（书库最近更新）实时取到的可用漫画，避免探针依赖失效固定 ID。
+const CID = freshComic;
+const EP = freshEp;
 let info;
-await step("详情 loadInfo(fcd4…)", async () => {
+await step("详情 loadInfo(发现页实时 ID " + String(CID).slice(0, 8) + "…)", async () => {
     info = await inst.comic.loadInfo(CID);
     if (!info.title || !info.chapters || !info.chapters.size) throw new Error("missing title/chapters");
     const group = info.chapters.get("正文");
-    if (!group || group.size !== 2) throw new Error("chapters.size=" + (group ? group.size : "null"));
+    if (!group || group.size < 1) throw new Error("chapters.size=" + (group ? group.size : "null"));
     return "title=" + info.title + " stars=" + info.stars + " chapters=" + JSON.stringify([...info.chapters.entries()].map(([k, v]) => [k, [...v.entries()]])) + " recommend=" + (info.recommend ? info.recommend.length : 0) + " tags=" + JSON.stringify(info.tags);
 });
 
@@ -416,11 +474,11 @@ let epImages = [];
 await step("章节 loadEp", async () => {
     const r = await inst.comic.loadEp(CID, EP);
     epImages = r.images;
-    if (epImages.length !== 194) throw new Error("images=" + epImages.length);
-    return "images=" + epImages.length + " first=" + epImages[0].slice(0, 80) + "…";
+    if (!epImages.length || epImages.length !== freshEpCount) throw new Error("images=" + epImages.length + " expected=" + freshEpCount);
+    return "images=" + epImages.length + " first=" + epImages[0].slice(0, 100) + "…";
 });
 
-await step("章节图片 onImageLoad → 下载 → AES 解密(RIFF/WEBP)", async () => {
+await step("章节图片 onImageLoad → 下载 → AES 解密(JPEG/WEBP/PNG)", async () => {
     const url = epImages[0];
     const cfg = inst.comic.onImageLoad(url, CID, EP);
     if (!cfg || !cfg.headers || !cfg.headers.jct || typeof cfg.onResponse !== "function") throw new Error("config missing");
@@ -432,9 +490,14 @@ await step("章节图片 onImageLoad → 下载 → AES 解密(RIFF/WEBP)", asyn
     if (!(outAB instanceof ArrayBuffer)) throw new Error("onResponse 必须返回 ArrayBuffer，实际 " + Object.prototype.toString.call(outAB));
     const out = new Uint8Array(outAB);
     const head = Buffer.from(out.subarray(0, 16));
-    const okHead = head.subarray(0, 4).toString("latin1") === "RIFF" && head.subarray(8, 12).toString("latin1") === "WEBP";
-    if (!okHead) throw new Error("not WEBP/RIFF after decrypt: len=" + out.length + " head=" + head.toString("hex"));
-    return "enc=" + r.buf.length + " dec=" + out.length + " head=" + head.subarray(0, 4).toString("latin1") + "/" + head.subarray(8, 12).toString("latin1") + " onResponse=ArrayBuffer convertCalls=" + convertCalls;
+    // 扩展名 .webp 不保证 CDN 实际返回 WEBP：2026-12-25 实解得到 JFIF/JPEG，
+    // 且 Windows 真机阅读器显示成功。按真实文件魔数验收，不强制 RIFF 容器。
+    const isWebp = head.subarray(0, 4).toString("latin1") === "RIFF" && head.subarray(8, 12).toString("latin1") === "WEBP";
+    const isJpeg = head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff && out[out.length - 2] === 0xff && out[out.length - 1] === 0xd9;
+    const isPng = head.subarray(0, 8).toString("hex") === "89504e470d0a1a0a";
+    if (!isWebp && !isJpeg && !isPng) throw new Error("not JPEG/WEBP/PNG after decrypt: len=" + out.length + " head=" + head.toString("hex"));
+    const format = isWebp ? "WEBP/RIFF" : isJpeg ? "JPEG(JFIF,SOI+EOI)" : "PNG";
+    return "enc=" + r.buf.length + " dec=" + out.length + " format=" + format + " head=" + head.subarray(0, 4).toString("hex") + " onResponse=ArrayBuffer convertCalls=" + convertCalls;
 });
 
 await step("封面 onThumbnailLoad → 下载(RIFF/WEBP)", async () => {

@@ -18,10 +18,11 @@
  */
 
 // ======================= 分类/筛选数据（来自 App 接口字典，2026-12-25 实测） =======================
-// 推荐首页频道：GET /api/content/item/home/{channel}/{page}.bc
-const MYNOS_CHANNELS = [
-    ["男生", "nansheng"], ["女生", "nvsheng"], ["冒险", "maoxian"],
-    ["耽美", "danmei"], ["韩漫", "hanman"], ["日漫", "riman"],
+// 书库排序（发现页与分类页共用）。2026-12-25 晚在新机上逐个题材点开官方 APK 的筛选：
+// 20 个题材的排序栏都只提供「上线日期」(debut) 与「评分最高」(score)，默认上线日期。
+// 旧版「最近更新」不在官方筛选栏里；旧版本保存的 update 值由加载函数兜底回 debut。
+const MYNOS_SORTS = [
+    ["上线日期", "debut"], ["评分最高", "score"],
 ];
 // 书库分类：/api/library/list/comic/{category}/{tag}/{region}/{serialize}/{sort}/{page}.bc
 const MYNOS_GENRES = [
@@ -51,6 +52,34 @@ const MYNOS_STATE_LABELS = ["全部状态", "连载中", "已完结"];
 // 所有走书库接口的分类标签（分类页小标签 + 地区 + 状态）
 const MYNOS_LIBRARY_LABELS = MYNOS_LIB_CATEGORY_LABELS.concat(MYNOS_REGION_LABELS, MYNOS_STATE_LABELS);
 
+// 官方排行榜：GET /api/rank/pages.bc 给出综合/女生/男生三页，每页由 /api/rank/page/{pageId}.bc
+// 给出下列榜单；GET /api/rank/items/{rankId}.bc 一次返回整榜（无分页参数）。
+// 每项的 [rankId, 官方名称] 顺序与官方接口一致；分类页用三栏分别承载这三页。
+const MYNOS_RANK_GROUPS = [
+    ["综合", [
+        ["296f34a8980eabc4d243630a645f3483", "人气榜"],
+        ["d40e5cd4a53c00b36be2e4ab920363a9", "收藏榜"],
+        ["c30c5197d6a067d4ee3c1b27c3685822", "古风榜"],
+        ["d114fee274df0011c097358fa2ded54b", "玄幻榜"],
+        ["c5454a123013fcd500c6131a566d3e63", "韩漫榜"],
+    ]],
+    ["女生", [
+        ["d6acec6ec26636dbdb253cd54858e3ba", "人气榜"],
+        ["3d8fde771125fd741693e522121593e1", "韩漫榜"],
+        ["cac8cd3c9895e84956f5356b2788ad4f", "百合榜"],
+        ["e50e395af84c337c5e029b71e68346d4", "萌娃榜"],
+        ["263a80fc6de89d60e9471f03b70ec0a0", "耽美榜"],
+    ]],
+    ["男生", [
+        ["786c228a1cea483d420f87f544ba0258", "人气榜"],
+        ["d4bf45deea610f392f05943e61026024", "冒险榜"],
+        ["66fc611c729d9dce4d0bb9f6514a27e5", "玄幻榜"],
+        ["8f20949dbb5fade1537b332a5cfe6763", "后宫榜"],
+        ["e8dcedd8d03e2bd49c035d9d482440a4", "韩漫榜"],
+        ["cfe8229a2c0f8da0b1dbd58c3db0a864", "重生榜"],
+    ]],
+];
+
 function mynosPart(name, pairs) {
     return {
         name: name,
@@ -63,20 +92,19 @@ function mynosPart(name, pairs) {
 
 // 分类页各栏目的 [显示名, 传给 categoryComics.load 的 param]
 const MYNOS_CATEGORY_PARTS = [
-    // 推荐频道：直接走 /api/content/item/home/{channel}/{page}.bc
-    mynosPart("推荐频道", MYNOS_CHANNELS.map(c => [c[0] + "频道", "home:" + c[1]])),
     // 书库分类：点某个题材后，其余 标签/地区/状态/排序 仍可在分类页里筛选
     mynosPart("书库分类", [["全部漫画", "lib:all"]].concat(MYNOS_GENRES.map(g => [g[0], "lib:" + g[1]]))),
     mynosPart("书库地区", [["全部地区", "region:all"], ["国漫", "region:cn"], ["日漫", "region:jp"], ["韩漫", "region:kr"]]),
     mynosPart("连载状态", [["全部状态", "state:all"], ["连载中", "state:serialize"], ["已完结", "state:finished"]]),
     // 更新流：/api/content/update/page/{page}.bc 与 /api/content/new/{page}.bc
     mynosPart("更新列表", [["最近更新", "feed:update"], ["最新上架", "feed:new"]]),
-];
+    // 官方排行榜三页。显示名加组前缀防止跨榜重名，传给 load 的 rankId 才是接口参数。
+].concat(MYNOS_RANK_GROUPS.map(g => mynosPart(g[0] + "排行榜", g[1].map(r => [g[0] + "·" + r[1], "rank:" + r[0]]))));
 
 class MyNows extends ComicSource {
     name = "喵诺斯漫画";
     key = "mynos";
-    version = "1.0.1";
+    version = "1.0.4";
     minAppVersion = "1.6.0";
     url = "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/mynos.js";
 
@@ -625,6 +653,26 @@ class MyNows extends ComicSource {
         else maxPage = page;
         return { comics: comics, maxPage: maxPage };
     }
+    rankResult(d) {
+        const list = Array.isArray(d) ? d : (d && Array.isArray(d.its) ? d.its : []);
+        const comics = [];
+        for (let i = 0; i < list.length; i++) {
+            const raw = list[i];
+            if (!raw || !raw.relationId) continue;
+            // 榜单条目的 id 是榜单记录 ID；点击详情/章节必须用 relationId（真实漫画 ID）。
+            const c = this.makeComic({
+                id: String(raw.relationId),
+                name: raw.name,
+                authors: raw.authors,
+                coverUrl: raw.coverUrl,
+                tags: raw.tags,
+                description: raw.description,
+            });
+            if (c) comics.push(c);
+        }
+        // 榜单接口一次返回整榜，没有 page 参数，不能按普通列表的 n 标志递增页码。
+        return { comics: comics, maxPage: 1 };
+    }
 
     // ======================= 发现页 =======================
     // VeneraX 4.40.x 的发现页：同一个源只保留一个 tab（显示 category.title），
@@ -635,18 +683,19 @@ class MyNows extends ComicSource {
             title: "推荐",
             type: "multiPageComicList",
             optionList: [
-                { label: "频道", type: "select", default: "nansheng", options: MYNOS_CHANNELS.map(c => c[1] + "-" + c[0]) },
+                { label: "排序", type: "select", default: "debut", options: MYNOS_SORTS.map(s => s[1] + "-" + s[0]) },
             ],
             load: async (page, options, filters) => {
                 const f = filters || {};
-                let channel = f["频道"];
-                if (!channel && Array.isArray(options)) channel = options[0];
-                if (!channel || typeof channel !== "string") channel = "nansheng";
-                for (let i = 0; i < MYNOS_CHANNELS.length; i++) {
-                    if (MYNOS_CHANNELS[i][0] === channel) { channel = MYNOS_CHANNELS[i][1]; break; }
+                let sort = f["排序"];
+                if (!sort && Array.isArray(options)) sort = options[0];
+                if (!sort || typeof sort !== "string") sort = "debut";
+                let picked = "debut";
+                for (let i = 0; i < MYNOS_SORTS.length; i++) {
+                    if (MYNOS_SORTS[i][0] === sort || MYNOS_SORTS[i][1] === sort) { picked = MYNOS_SORTS[i][1]; break; }
                 }
                 const p = Math.max(1, Number(page) || 1);
-                const d = await this.apiGet(`/api/content/item/home/${channel}/${p}.bc`);
+                const d = await this.apiGet(`/api/library/list/comic/all/all/all/all/${picked}/${p}.bc`);
                 return this.pageResult(d, p);
             },
         },
@@ -684,7 +733,7 @@ class MyNows extends ComicSource {
             },
             {
                 label: "排序",
-                options: ["update-最近更新", "debut-最新上架", "score-评分最高"],
+                options: MYNOS_SORTS.map(s => s[1] + "-" + s[0]),
                 showWhen: MYNOS_LIBRARY_LABELS,
             },
         ],
@@ -697,10 +746,9 @@ class MyNows extends ComicSource {
             const kind = cut >= 0 ? pre.slice(0, cut) : pre;
             const arg = cut >= 0 ? pre.slice(cut + 1) : "";
 
-            if (kind === "home") {
-                const channel = arg || "nansheng";
-                const d = await this.apiGet(`/api/content/item/home/${channel}/${p}.bc`);
-                return this.pageResult(d, p);
+            if (kind === "rank") {
+                const d = await this.apiGet(`/api/rank/items/${encodeURIComponent(arg)}.bc`);
+                return this.rankResult(d);
             }
             if (kind === "feed") {
                 const path = arg === "new" ? `/api/content/new/${p}.bc` : `/api/content/update/page/${p}.bc`;
@@ -710,12 +758,12 @@ class MyNows extends ComicSource {
 
             const catName = String(category || "");
             // 点哪个分类/地区/状态，就把它作为固定条件；其余条件由筛选选项决定。
-            let cat = "all", tag = "all", region = "all", serialize = "all", sort = "update";
+            let cat = "all", tag = "all", region = "all", serialize = "all", sort = "debut";
             if (kind === "lib") cat = arg || "all";
             else if (kind === "tag") tag = arg || "all";
             else if (kind === "region") region = arg || "all";
             else if (kind === "state") serialize = arg || "all";
-            else if (kind === "sort") sort = arg || "update";
+            else if (kind === "sort") sort = arg || "debut";
 
             const groups = this.categoryOptionGroups(catName);
             const picked = {};
@@ -730,7 +778,8 @@ class MyNows extends ComicSource {
             if (picked["标签"] && picked["标签"] !== "all") tag = picked["标签"];
             if (picked["地区"] && picked["地区"] !== "all") region = picked["地区"];
             if (picked["状态"] && picked["状态"] !== "all") serialize = picked["状态"];
-            if (picked["排序"]) sort = picked["排序"];
+            // 旧版筛选记住的 update 等已下线值统一回落到官方默认的“上线日期”。
+            if (picked["排序"]) sort = picked["排序"] === "score" ? "score" : "debut";
 
             const path = `/api/library/list/comic/${encodeURIComponent(cat)}/${encodeURIComponent(tag)}/${encodeURIComponent(region)}/${encodeURIComponent(serialize)}/${encodeURIComponent(sort)}/${p}.bc`;
             const d = await this.apiGet(path);
@@ -858,6 +907,9 @@ class MyNows extends ComicSource {
         const key = this._imgKeys[u];
         if (key !== undefined) {
             const headers = MyNows.readerHeaders(MyNows.urlPath(u), MyNows.nowTs());
+            // 仅章节图片：让 VeneraX 用 dart:io 发送（rhttp 的 TLS/HTTP2 指纹会被图片 CDN 以 auth_remote 拒绝）。
+            // VeneraX 在发请求前会摘掉这个内部标记头；其他客户端忽略即可。
+            headers.http_client = "dart:io";
             return {
                 headers: headers,
                 // onResponse 必须返回 ArrayBuffer：Dart 侧结果经过 _jsToDart 会变成 Uint8List / List<int>。
