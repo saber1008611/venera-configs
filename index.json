@@ -4,7 +4,7 @@
     "fileName": "copy_manga.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/copy_manga.js",
     "key": "copy_manga",
-    "version": "1.7.5",
+    "version": "1.7.6",
     "description": "新版拷贝漫画源，支持发现页与分类页筛选（排序 / 题材 / 地区 / 状态）；自动处理设备指纹与线路"
   },
   {

@@ -1,7 +1,7 @@
 class CopyManga extends ComicSource {
     name = "拷贝漫画"
     key = "copy_manga"
-    version = "1.7.5"
+    version = "1.7.6"
     minAppVersion = "1.6.0"
     url = "https://raw.githubusercontent.com/handahao666-boop/venera_comic_source/main/copy_manga.js"
     // v1.7.2 基于用户提供的 v1.6.6，仅调整发布版本和更新地址。响应回放、真网读取样本与桌面导入通过，覆盖范围及未验证项见仓库 docs 发布记录。
@@ -226,7 +226,17 @@ class CopyManga extends ComicSource {
         return pid;
     }
     get apiUrl() {
-        return `https://${this.loadSetting('base_url')}`
+        const configured = this.loadSetting('base_url')
+        // base_url is a setting descriptor, not a place to persist the result
+        // of network2 discovery. Keep a custom user setting, otherwise use
+        // the host learned for this session (and the built-in host before
+        // or when discovery fails).
+        let host = typeof configured === 'string' ? configured.trim() : ''
+        if (!host || host === CopyManga.defaultApiUrl) {
+            host = this._resolvedApiHost || CopyManga.defaultApiUrl
+        }
+        host = host.replace(/^https?:\/\//i, '').replace(/\/+$/, '')
+        return `https://${host}`
     }
     get copyRegion() {
         return this.loadSetting('region') || this.defaultCopyRegion
@@ -1259,7 +1269,12 @@ class CopyManga extends ComicSource {
             if (res.status === 200) {
                 let data = await res.json();
                 if (data && data.results && Array.isArray(data.results.api) && data.results.api.length > 0) {
-                    this.settings.base_url = data.results.api[0][0];
+                    const entry = data.results.api[0];
+                    const rawHost = typeof entry === 'string' ? entry : Array.isArray(entry) && typeof entry[0] === 'string' ? entry[0] : '';
+                    const host = rawHost.trim();
+                    if (/^api\.(?:copy2000\.online|copy202601\.com|copy-manga\.com)$/i.test(host)) {
+                        this._resolvedApiHost = host;
+                    }
                 }
             }
         } catch (e) {
