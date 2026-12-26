@@ -16,7 +16,7 @@ class Picacomic extends ComicSource {
 
     key = "picacomic"
 
-    version = "1.0.3"
+    version = "1.0.10"
 
     minAppVersion = "1.6.0"
 
@@ -68,10 +68,75 @@ class Picacomic extends ComicSource {
         "耽美花園", "偽娘哲學", "扶他樂園", "重口地帶", "歐美", "WEBTOON",
     ]
 
-    get token() {
-        let value = this.loadData("token")
+    // Route choice is changed ONLY through the explicit settings callback so the
+    // shared Venera account alias always belongs to the active route.
+    get apiRoute() {
+        const route = this.loadData("pica_api_route")
+        if (route === null || route === undefined) return "mirror"
+        if (route === "mirror" || route === "official") return route
+        throw "Invalid Pica API route. Select a supported route in source settings."
+    }
+
+    apiBase(route) {
+        if (route === "mirror") return "https://picaapi.go2778.com"
+        if (route === "official") return "https://picaapi.picacomic.com"
+        throw "Invalid Pica API route."
+    }
+
+    tokenKey(route) {
+        this.apiBase(route)
+        // The existing mirror token is kept under its original key.
+        return route === "mirror" ? "token" : "pica_token_official"
+    }
+
+    accountKey(route) {
+        this.apiBase(route)
+        return route === "mirror" ? "pica_account_mirror" : "pica_account_official"
+    }
+
+    validAccount(account) {
+        return Array.isArray(account) && account.length === 2 &&
+            typeof account[0] === "string" && typeof account[1] === "string"
+    }
+
+    routeAccount(route) {
+        const scoped = this.loadData(this.accountKey(route))
+        if (this.validAccount(scoped)) return scoped
+        // Migrate a pre-upgrade account only while the original route is active.
+        if (route === "mirror" && this.apiRoute === "mirror") {
+            const legacy = this.loadData("account")
+            if (this.validAccount(legacy)) {
+                this.saveData(this.accountKey(route), legacy)
+                return legacy
+            }
+        }
+        return null
+    }
+
+    routeToken(route) {
+        const value = this.loadData(this.tokenKey(route))
         return value ? String(value) : ""
     }
+
+    get token() { return this.routeToken(this.apiRoute) }
+
+    changeRoute(next) {
+        this.apiBase(next)
+        if (this.activeLogins > 0) throw "Pica 登录进行中，请稍后切换。"
+        const previous = this.apiRoute
+        if (previous === next) return
+        const current = this.routeAccount(previous)
+        if (current) this.saveData(this.accountKey(previous), current)
+        // Clear the framework's account alias before changing routes.
+        this.deleteData("account")
+        this.saveData("pica_api_route", next)
+        const target = this.routeAccount(next)
+        if (target) this.saveData("account", target)
+    }
+
+    activeLogins = 0
+    tokenRefreshes = new Map()
+    tokenGenerations = new Map()
 
     /// 32 位随机串（nonce）
     static randomString(length) {
@@ -84,7 +149,7 @@ class Picacomic extends ComicSource {
     }
 
     /// 生成一次请求所需的全部头（含签名与 token）
-    buildHeaders(path, method) {
+    buildHeaders(path, method, route = this.apiRoute, includeAuth = true) {
         let time = String(Math.floor(Date.now() / 1000))
         let nonce = Picacomic.nonce
         // 签名用的是「相对路径 + query」，不带开头的斜杠（带斜杠会被判签名错误，
@@ -111,7 +176,7 @@ class Picacomic extends ComicSource {
             "nonce": nonce,
             "signature": signature,
         }
-        let token = this.token
+        let token = includeAuth ? this.routeToken(route) : ""
         if (token.length > 0) {
             headers["authorization"] = token
         }
@@ -119,49 +184,65 @@ class Picacomic extends ComicSource {
     }
 
     /// 登录；成功返回 true（App 会把账号密码存进源数据，下次可自动重登）
-    async login(account, password) {
-        let path = "/auth/sign-in"
-        let res = await Network.post(
-            Picacomic.apiUrl + path,
-            this.buildHeaders(path, "POST"),
-            JSON.stringify({ email: account, password: password })
-        )
-        if (res.status !== 200) {
-            throw `登录失败（HTTP ${res.status}）`
+    async login(account, password, route = this.apiRoute) {
+        const base = this.apiBase(route)
+        const path = "/auth/sign-in"
+        this.activeLogins++
+        try {
+            const res = await Network.post(
+                base + path,
+                this.buildHeaders(path, "POST", route, false),
+                JSON.stringify({ email: account, password: password })
+            )
+            if (res.status !== 200) {
+                throw `登录失败 (HTTP ${res.status})`
+            }
+            const json = JSON.parse(res.body)
+            const token = (json["data"] || {})["token"]
+            if (!token) throw "登录失败，请核对所选线路和账号。"
+            this.saveData(this.tokenKey(route), token)
+            this.tokenGenerations.set(route, (this.tokenGenerations.get(route) || 0) + 1)
+            this.saveData(this.accountKey(route), [account, password])
+            return true
+        } finally {
+            this.activeLogins--
         }
-        let json = JSON.parse(res.body)
-        let token = (json["data"] || {})["token"]
-        if (!token) {
-            throw `登录失败：${json["message"] || "未知错误"}`
-        }
-        this.saveData("token", token)
-        return true
     }
 
-    /// 没有 token 时用已保存的账号密码自动登录一次
-    async ensureToken() {
-        if (this.token.length > 0) {
-            return
+    async ensureToken(route) {
+        if (this.routeToken(route).length > 0) return
+        // Multiple pages can discover an expired session together. One normal,
+        // same-route refresh is shared; never send a saved account to another host.
+        if (this.tokenRefreshes.has(route)) return this.tokenRefreshes.get(route)
+        const saved = this.routeAccount(route)
+        if (!this.validAccount(saved)) {
+            throw "所选 Pica API 线路尚未登录。请返回漫画源设置，正常登录该线路后重试。"
         }
-        let saved = this.loadData("account")
-        if (Array.isArray(saved) && saved.length >= 2) {
-            await this.login(saved[0], saved[1])
-            return
+        const login = this.login(saved[0], saved[1], route)
+        this.tokenRefreshes.set(route, login)
+        try { await login } finally {
+            if (this.tokenRefreshes.get(route) === login) this.tokenRefreshes.delete(route)
         }
-        throw "哔咔漫画需要登录：请在源设置里登录后再浏览"
     }
 
     /**
      * 发一次带签名的请求。path 形如 "/comics?page=1&s=dd"。
      * 401 时用保存的账号自动重登并重试一次。
      */
-    async request(path, method = "GET", body = null) {
-        await this.ensureToken()
-        let res = await this.send(path, method, body)
+    async request(path, method = "GET", body = null, route = this.apiRoute) {
+        await this.ensureToken(route)
+        const generation = this.tokenGenerations.get(route) || 0
+        const oldToken = this.routeToken(route)
+        let res = await this.send(path, method, body, route)
         if (res.status === 401) {
-            this.deleteData("token")
-            await this.ensureToken()
-            res = await this.send(path, method, body)
+            // Another request may already have refreshed this route while we
+            // waited. Do not invalidate its new token or start a second login.
+            if ((this.tokenGenerations.get(route) || 0) === generation &&
+                this.routeToken(route) === oldToken) {
+                this.deleteData(this.tokenKey(route))
+            }
+            await this.ensureToken(route)
+            res = await this.send(path, method, body, route)
         }
         if (res.status !== 200) {
             throw `Invalid status code: ${res.status}`
@@ -173,34 +254,81 @@ class Picacomic extends ComicSource {
         return json["data"] || {}
     }
 
-    async send(path, method, body) {
-        let url = Picacomic.apiUrl + path
-        let headers = this.buildHeaders(path, method)
+    async send(path, method, body, route = this.apiRoute) {
+        if (typeof path !== "string" || !path.startsWith("/") || path.startsWith("//")) {
+            throw "Invalid Pica API path."
+        }
+        let url = this.apiBase(route) + path
+        let headers = this.buildHeaders(path, method, route)
         if (method === "POST") {
             return await Network.post(url, headers, body === null ? "" : body)
         }
         return await Network.get(url, headers)
     }
 
-    /// 图片地址跟着接口线路走：storage-b.picacomic.com 的 DNS 在本机被污染，
-    /// go2778 镜像提供同路径的图片（同 haka_comic 里 proxyUrl 的做法）。
+    /// 媒体线路（保留端口、编码路径、查询参数与其它主机）：
+    /// - storage-b 老图床：直接取 301 指向的最终 CDN，省掉 go2778 的首跳；
+    ///   只有不认识的路径才留在旧镜像上。
+    /// - storage1 新图床（/static/m/v1/...）：go2778 不提供这些文件（404/502），
+    ///   必须走官方域名，由 VeneraX 的 DNS 覆盖直连 Cloudflare。
+    /// - 兼容历史/收藏里已经保存的 storage1.go2778.com 错误地址，加载时换回官方域名。
+    /// 不再把所有 *.picacomic.com 一概换成 go2778：两个图床的可用线路并不相同。
+    static readableMediaUrl(url) {
+        let text = String(url ?? "")
+        if (!/^(?:https?:)?\/\//i.test(text)) return text
+        const authority = /^((?:https?:)?\/\/)([^/?#]+)/i.exec(text)
+        if (!authority || authority[2].includes("@")) return text
+        const hostPort = /^(\[[^\]]+\]|[^:]+)(?::(\d+))?$/.exec(authority[2])
+        if (!hostPort) return text
+        const host = hostPort[1].toLowerCase()
+        const port = hostPort[2] ? ":" + hostPort[2] : ""
+        const tail = text.slice(authority[0].length)
+        if (host === "storage1.go2778.com") {
+            return authority[1] + "storage1.picacomic.com" + port + tail
+        }
+        if (host === "storage1.picacomic.com") return text
+        if (host !== "storage-b.picacomic.com" && host !== "storage-b.go2778.com") return text
+        const direct = authority[1] === "https://" && !port
+        if (direct) {
+            const cut = tail.search(/[?#]/)
+            const path = cut < 0 ? tail : tail.slice(0, cut)
+            const query = cut < 0 ? "" : tail.slice(cut)
+            if (path.startsWith("/static/tobeimg/")) {
+                return "https://img.safedataplj.com/" + path.slice("/static/tobeimg/".length) + query
+            }
+            if (path.startsWith("/static/tobs/")) {
+                return "https://storage-b.safedataplj.com/static/" + path.slice("/static/tobs/".length) + query
+            }
+        }
+        // 老图床的未知路径仍由 go2778 转发（它只负责 storage-b 这一套旧资源）。
+        return authority[1] + "storage-b.go2778.com" + port + tail
+    }
+
+    /// 将接口返回的媒体主机和路径规范为可读地址。
+    /// 绝对地址保留自己的主机（仅映射已知的官方媒体域名）。
     static imageUrl(fileServer, path) {
-        if (!fileServer || !path) {
-            return ""
-        }
-        let host = String(fileServer)
-        // storage-b.picacomic.com is DNS-poisoned in mainland China (resolves to
-        // a black-holed address), while go2778 mirrors the same buckets. Swap the
-        // host unconditionally instead of only when the API host is the mirror.
-        host = host.replace("picacomic.com", "go2778.com")
-        let rest = String(path)
-        if (rest.indexOf("http") === 0) {
-            return rest.replace("picacomic.com", "go2778.com")
-        }
-        if (rest.indexOf("static") === 0) {
-            return `${host}/${rest}`
-        }
-        return `${host}/static/${rest}`
+        // An absolute media URL is already authoritative (including its host,
+        // port, path and signed query). Only map Pica's own media hostname.
+        let rest = String(path ?? "").trim()
+        if (!rest) return ""
+        if (/^https?:\/\/[^/?#\s]+(?:[/?#]|$)/i.test(rest)) return Picacomic.readableMediaUrl(rest)
+        if (/^\/\/[^/?#\s]+(?:[/?#]|$)/.test(rest)) return Picacomic.readableMediaUrl("https:" + rest)
+        if (/^[a-z][a-z\d+.-]*:/i.test(rest)) return ""
+        let base = String(fileServer ?? "").trim()
+        if (!base) return ""
+        if (base.startsWith("//")) base = "https:" + base
+        else if (!/^[a-z][a-z\d+.-]*:\/\//i.test(base)) base = "https://" + base
+        if (!/^https?:\/\/[^/?#\s@]+(?:\/[^?#]*)?$/i.test(base)) return ""
+        base = base.replace(/\/+$/, "")
+        if (/^\/+$/.test(rest)) return ""
+        rest = rest.replace(/^\/+/, "")
+        const baseHasStatic = /\/static$/i.test(base)
+        const pathHasStatic = /^static(?:\/|$)/i.test(rest)
+        if (baseHasStatic && pathHasStatic) rest = rest.replace(/^static\/?/i, "")
+        if (!rest) return ""
+        return Picacomic.readableMediaUrl(
+            base + (baseHasStatic || pathHasStatic ? "/" : "/static/") + rest
+        )
     }
 
     /// 列表项 / 详情项统一转成 App 的 Comic
@@ -246,43 +374,44 @@ class Picacomic extends ComicSource {
     }
 
     /// 搜索接口不返回页数/话数，逐条从详情补齐；失败时保留原条目
-    static async fillCounts(docs, fetchDetail, concurrency = 6) {
-        let next = 0
-        let worker = async () => {
-            while (true) {
-                let index = next
-                next += 1
-                if (index >= docs.length) {
-                    return
-                }
-                let doc = docs[index]
-                if (!doc || !doc["_id"]) {
-                    continue
-                }
-                if (typeof doc["pagesCount"] === "number" && typeof doc["epsCount"] === "number") {
-                    continue
-                }
-                try {
-                    let detail = await fetchDetail(doc["_id"])
-                    let comic = detail && detail["comic"] ? detail["comic"] : {}
-                    if (typeof comic["pagesCount"] === "number" && typeof comic["epsCount"] === "number") {
-                        doc["pagesCount"] = comic["pagesCount"]
-                        doc["epsCount"] = comic["epsCount"]
-                    }
-                } catch (e) {
-                    // 单条详情失败不影响其它搜索结果
-                }
+    // Fetch remaining metadata pages in a small bounded batch. The caller
+    // snapshots the selected API route before page 1; no later UI change can
+    // send the operation's subsequent requests to a different host.
+    async pagedDocs(first, key, requestPage) {
+        const initial = first && first[key]
+        if (!initial || !Array.isArray(initial.docs)) throw "Invalid first page: " + key
+        const total = initial.pages === undefined || initial.pages === null ? 1 : Number(initial.pages)
+        // A new comic may legitimately report zero published chapters.
+        if (key === "eps" && total === 0 && initial.docs.length === 0 &&
+            (initial.page === undefined || Number(initial.page) === 0 || Number(initial.page) === 1)) return []
+        if (!Number.isInteger(total) || total < 1 || total > 200) {
+            throw "Invalid or excessive page count: " + key
+        }
+        const checked = (data, page) => {
+            const block = data && data[key]
+            if (!block || !Array.isArray(block.docs) ||
+                (block.page !== undefined && Number(block.page) !== page) ||
+                (block.pages !== undefined && Number(block.pages) !== total) ||
+                (total > 1 && block.docs.length === 0)) {
+                throw "Incomplete or inconsistent response page: " + key + " " + page
             }
+            return block.docs
         }
-        let workers = []
-        let count = Math.min(concurrency, docs.length)
-        for (let i = 0; i < count; i++) {
-            workers.push(worker())
+        const docs = checked(first, 1).slice()
+        const parallel = 2
+        for (let start = 2; start <= total; start += parallel) {
+            const batch = []
+            for (let page = start; page <= total && page < start + parallel; page++) {
+                const requested = page
+                batch.push(Promise.resolve(requestPage(requested)).then(result => checked(result, requested)))
+            }
+            // Promise.all preserves input order even if a later page finishes
+            // first. Any status failure aborts subsequent batches (no fallback).
+            for (const rows of await Promise.all(batch)) docs.push(...rows)
         }
-        await Promise.all(workers)
+        return docs
     }
 
-    /// 榜单路径（与 Mihon 的 RankFilter 一致）
     static rankPaths = {
         "H24": "/comics/leaderboard?tt=H24&ct=VC",
         "D7": "/comics/leaderboard?tt=D7&ct=VC",
@@ -403,8 +532,6 @@ class Picacomic extends ComicSource {
                 "POST",
                 JSON.stringify({ keyword: keyword, sort: sort })
             )
-            let docs = ((data["comics"] || {})["docs"] || []).slice()
-            await Picacomic.fillCounts(docs, (id) => this.request(`/comics/${id}`))
             return Picacomic.parsePagedList(data)
         },
         optionList: [
@@ -418,24 +545,21 @@ class Picacomic extends ComicSource {
 
     comic = {
         loadInfo: async (id) => {
-            let data = await this.request(`/comics/${id}`)
+            const route = this.apiRoute
+            const detailPath = `/comics/${id}`
+            const epsPath = page => `/comics/${id}/eps?page=${page}`
+            const [data, epsData] = await Promise.all([
+                this.request(detailPath, "GET", null, route),
+                this.request(epsPath(1), "GET", null, route),
+            ])
             let comic = data["comic"] || {}
             let thumb = comic["thumb"] || {}
             let cover = ""
-            if (thumb["fileServer"] && thumb["path"]) {
-                cover = Picacomic.imageUrl(thumb["fileServer"], thumb["path"])
-            }
+            cover = Picacomic.imageUrl(thumb["fileServer"], thumb["path"])
 
             // 章节列表（可能多页）
-            let epsPath = `/comics/${id}/eps?page=1`
-            let epsData = await this.request(epsPath)
-            let eps = epsData["eps"] || {}
-            let docs = (eps["docs"] || []).slice()
-            let totalPages = eps["pages"] || 1
-            for (let page = 2; page <= totalPages; page++) {
-                let more = await this.request(`/comics/${id}/eps?page=${page}`)
-                docs = docs.concat((more["eps"] || {})["docs"] || [])
-            }
+            const docs = await this.pagedDocs(epsData, "eps",
+                page => this.request(epsPath(page), "GET", null, route))
 
             // 新章节在前
             docs.sort((a, b) => (b["order"] || 0) - (a["order"] || 0))
@@ -476,22 +600,18 @@ class Picacomic extends ComicSource {
         },
 
         loadEp: async (comicId, epOrder) => {
-            let first = await this.request(`/comics/${comicId}/order/${epOrder}/pages?page=1`)
-            let pages = first["pages"] || {}
-            let docs = (pages["docs"] || []).slice()
-            let totalPages = pages["pages"] || 1
-            for (let page = 2; page <= totalPages; page++) {
-                let more = await this.request(
-                    `/comics/${comicId}/order/${epOrder}/pages?page=${page}`
-                )
-                docs = docs.concat((more["pages"] || {})["docs"] || [])
-            }
+            const route = this.apiRoute
+            const path = page => `/comics/${comicId}/order/${epOrder}/pages?page=${page}`
+            const first = await this.request(path(1), "GET", null, route)
+            const docs = await this.pagedDocs(first, "pages",
+                page => this.request(path(page), "GET", null, route))
+
             let images = []
             for (let item of docs) {
                 let media = item["media"] || {}
-                if (media["fileServer"] && media["path"]) {
-                    images.push(Picacomic.imageUrl(media["fileServer"], media["path"]))
-                }
+                const image = Picacomic.imageUrl(media["fileServer"], media["path"])
+                if (!image) throw "Invalid media URL in chapter; please retry or check source availability"
+                images.push(image)
             }
             if (images.length === 0) {
                 throw "这一话没有图片"
@@ -500,22 +620,65 @@ class Picacomic extends ComicSource {
         },
 
         /// 图片走存储域名，不需要鉴权头，只补一个 UA
+        // Thumbnails use the same existing media request configuration as reader images.
+        onThumbnailLoad: (imageKey, comicId) => {
+            return this.comic.onImageLoad(imageKey, comicId)
+        },
+
         onImageLoad: (imageKey, comicId, ep) => {
-            return {
+            const original = String(imageKey ?? "")
+            const url = Picacomic.readableMediaUrl(original)
+            const config = {
                 headers: {
                     "user-agent": "okhttp/3.8.1",
                     "accept": "image/*,*/*",
+                    // VeneraX consumes this marker (it is not sent to the CDN):
+                    // use a pooled dart:io connection so this source can honor
+                    // its explicit DNS overrides without rhttp's extra hops.
+                    "http_client": "dart:io",
                 },
             }
+            // 收藏/历史里已保存的旧官方图片地址也走镜像，不只修新抓取的条目。
+            if (url !== original) config.url = url
+            return config
         },
+    }
+
+    settings = {
+        api_route_picker: {
+            title: "Pica API 线路（各自独立登录）",
+            type: "callback",
+            buttonText: "选择线路",
+            callback: async () => {
+                const current = this.apiRoute
+                const picked = await UI.showSelectDialog(
+                    "选择 Pica API 线路（切换不会自动登录）",
+                    ["现有中转 API（原默认）", "原 API"],
+                    current === "official" ? 1 : 0
+                )
+                if (picked !== 0 && picked !== 1) return
+                const route = picked === 0 ? "mirror" : "official"
+                this.changeRoute(route)
+                UI.showDialog(
+                    "Pica API 线路",
+                    this.routeToken(route)
+                        ? "已切换至所选线路。该线路有已保存会话。"
+                        : "已切换。请返回漫画源设置后重新进入，并正常登录所选线路。原线路账号和会话保留。",
+                    [{ text: "关闭", style: "text", callback: () => {} }]
+                )
+            }
+        }
     }
 
     account = {
         login: async (account, pwd) => {
-            return await this.login(account, pwd)
+            const route = this.apiRoute
+            return await this.login(account, pwd, route)
         },
         logout: () => {
-            this.deleteData("token")
+            const route = this.apiRoute
+            this.deleteData(this.tokenKey(route))
+            this.deleteData(this.accountKey(route))
         },
         registerWebsite: null,
     }
