@@ -534,7 +534,13 @@ await step("封面 onThumbnailLoad → 下载(RIFF/WEBP)", async () => {
     const url = info.cover;
     const cfg = inst.comic.onThumbnailLoad(url);
     if (!cfg || !cfg.headers) throw new Error("no headers");
-    const r = await fetchRaw("GET", url, cfg.headers);
+    if (cfg.headers.http_client !== "dart:io") throw new Error("thumbnail did not opt in to shared dart:io pool");
+    // http_client 是给 VeneraX 的内部传输提示，VeneraX 会在发请求前删除。
+    // 这里模拟同样的消费，并确认真正上线路的请求头没有这个字段。
+    const wireHeaders = { ...cfg.headers };
+    delete wireHeaders.http_client;
+    if (Object.prototype.hasOwnProperty.call(wireHeaders, "http_client")) throw new Error("transport marker leaked to wire");
+    const r = await fetchRaw("GET", url, wireHeaders);
     if (r.status !== 200) throw new Error("HTTP " + r.status + " x-error-info=" + r.headers["x-error-info"]);
     const head = r.buf.subarray(0, 16);
     const isWebp = head.subarray(0, 4).toString("latin1") === "RIFF" && head.subarray(8, 12).toString("latin1") === "WEBP";
@@ -547,7 +553,8 @@ await step("onImageLoad(封面 url) 也要带封面头", async () => {
     const url = info.cover;
     const cfg = inst.comic.onImageLoad(url, CID, EP);
     if (!cfg.headers || !cfg.headers.sig || cfg.headers.jct) throw new Error("cover headers wrong: keys=" + Object.keys(cfg.headers || {}));
-    return "sig=" + cfg.headers.sig.slice(0, 12) + "…";
+    if (cfg.headers.http_client !== "dart:io") throw new Error("cover image did not opt in to shared dart:io pool");
+    return "sig=" + cfg.headers.sig.slice(0, 12) + "… transport=dart:io";
 });
 
 console.log("== 结果: PASS=" + pass + " FAIL=" + fail);

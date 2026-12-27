@@ -2,15 +2,19 @@
  * 紳士漫畫 (wnacg) 漫画源。
  *
  * 站点 `www.wnacg.site` 的 TCP/TLS 握手会被按 SNI 重置，但同一主机的 QUIC
- * (HTTP/3/UDP) 不被拦截，所以本源的每个请求都带 `allowHttp3Fallback`，
- * 由客户端在 TCP 失败后自动改用 HTTP/3 重试（见 lib/network/image_http3_fallback.dart）。
+ * (HTTP/3/UDP) 不被拦截，所以页面请求带 `allowHttp3Fallback`，由客户端在
+ * TCP 失败后自动改用 HTTP/3 重试（见 lib/network/image_http3_fallback.dart）。
+ *
+ * 图片另走 HTTP/1.1 的 `dart:io` 共享连接池：绅士漫画的图片有可用的
+ * `*.wnimg3.cfd` 镜像，TCP 无需 QUIC 回退。正文优先用 img4 镜像，失败时
+ * 退回带签名的原始 URL（rhttp + HTTP/3）；缩略图优先用 t4 镜像。
  *
  * 解析规则移植自 MIHON 扩展 `zh.wnacg`（WNACG.kt / Filters.kt，Apache-2.0）。
  */
 class WNACG extends ComicSource {
     name = "紳士漫畫"
     key = "wnacg"
-    version = "1.1.3"
+    version = "1.1.5"
     minAppVersion = "1.6.0"
     url = "https://www.wnacg.site"
 
@@ -80,16 +84,31 @@ class WNACG extends ComicSource {
      * 注意 `Network.get` 的第三个参数会被当成 body 传给宿主，必须用 sendRequest。
      */
     async fetchBody(label, url) {
+        let headers = this.headers()
+        // 目录已在源内做短期缓存，过期后直接 GET，避免先等待一次 HEAD。
+        if (label === "detail" || label === "chapters") headers["cache-time"] = "no"
         let res = await Network.sendRequest(
-            "GET", url, this.headers(), undefined, { allowHttp3Fallback: true }
+            "GET", url, headers, undefined, { allowHttp3Fallback: true }
         )
         if (res.status !== 200) throw label + " 请求失败: " + res.status
         return res.body
     }
 
+    // 站点的封面有 `//t4...` 和 `////t4...` 两种写法；后者若直接拼
+    // `https:` 会变成 `https:////t4...`，既无法请求也无法命中镜像。
+    normalizeUrl(url, base) {
+        let u = String(url || "").trim()
+        if (!u) return ""
+        u = u.replace(/^(https?:)\/{2,}/i, "$1//")
+        u = u.replace(/^\/{2,}/, "//")
+        if (u.startsWith("//")) return "https:" + u
+        if (u.startsWith("/")) return (base || this.base) + u
+        return u
+    }
+
     // ============ 列表解析 ============
-    parseList(body) {
-        let doc = new HtmlDocument(body)
+    parseList(body, sharedDoc) {
+        let doc = sharedDoc || new HtmlDocument(body)
         let comics = []
         try {
             let items = doc.querySelectorAll(".gallary_item")
@@ -103,13 +122,8 @@ class WNACG extends ComicSource {
                 let img = items[i].querySelector("img")
                 let cover = ""
                 if (img) {
-                    let src = String(img.attributes["src"] || "").trim()
-                    if (src) {
-                        if (src.startsWith("//")) cover = "https:" + src
-                        else if (src.startsWith("http://")) cover = "https://" + src.slice(7)
-                        else if (src.startsWith("/")) cover = this.base + src
-                        else cover = src
-                    }
+                    cover = this.normalizeUrl(img.attributes["src"], this.base)
+                    if (cover.startsWith("http://")) cover = "https://" + cover.slice(7)
                 }
                 let infoEl = items[i].querySelector(".info_col")
                 let infoText = infoEl ? String(infoEl.text || "").replace(/\s+/g, "") : ""
@@ -126,14 +140,14 @@ class WNACG extends ComicSource {
                 comics.push(comic)
             }
         } finally {
-            doc.dispose()
+            if (!sharedDoc) doc.dispose()
         }
         return comics
     }
 
     // 是否还有下一页：`span.thispage + a`
-    hasNextPage(body, page) {
-        let doc = new HtmlDocument(body)
+    hasNextPage(body, page, sharedDoc) {
+        let doc = sharedDoc || new HtmlDocument(body)
         let result = false
         try {
             let current = doc.querySelector("span.thispage")
@@ -156,9 +170,29 @@ class WNACG extends ComicSource {
                 }
             }
         } finally {
-            doc.dispose()
+            if (!sharedDoc) doc.dispose()
         }
         return result
+    }
+
+    // Share a single parsed document and concurrent identical public list requests.
+    _listRequests = new Map()
+    async loadListPage(label, url, page) {
+        const key = JSON.stringify([label, url, page])
+        const existing = this._listRequests.get(key)
+        if (existing) return existing
+        const request = (async () => {
+            const body = await this.fetchBody(label, url)
+            const doc = new HtmlDocument(body)
+            try {
+                const comics = this.parseList(body, doc)
+                const next = this.hasNextPage(body, page, doc)
+                return { comics, maxPage: next ? page + 1 : page }
+            } finally { doc.dispose() }
+        })()
+        if (this._listRequests.size < 16) this._listRequests.set(key, request)
+        try { return await request }
+        finally { if (this._listRequests.get(key) === request) this._listRequests.delete(key) }
     }
 
     listUrl(param, page) {
@@ -173,10 +207,7 @@ class WNACG extends ComicSource {
     }
 
     async loadList(param, page) {
-        let body = await this.fetchBody("list", this.listUrl(param, page))
-        let comics = this.parseList(body)
-        let next = this.hasNextPage(body, page)
-        return { comics: comics, maxPage: next ? page + 1 : page }
+        return this.loadListPage("list", this.listUrl(param, page), page)
     }
 
     // 发现页的筛选：排序与分类可以同时生效
@@ -189,10 +220,7 @@ class WNACG extends ComicSource {
     }
 
     async loadFilteredList(ranking, cate, page) {
-        let body = await this.fetchBody("list", this.listUrlFor(ranking, cate, page))
-        let comics = this.parseList(body)
-        let next = this.hasNextPage(body, page)
-        return { comics: comics, maxPage: next ? page + 1 : page }
+        return this.loadListPage("list", this.listUrlFor(ranking, cate, page), page)
     }
 
     // ============ 发现 ============
@@ -267,10 +295,7 @@ class WNACG extends ComicSource {
             let url = this.base + "/search/index.php?s=create_time_DESC&q=" +
                 encodeURIComponent(keyword) + "&p=" + page
             try {
-                let body = await this.fetchBody("search", url)
-                let comics = this.parseList(body)
-                let next = this.hasNextPage(body, page)
-                return { comics: comics, maxPage: next ? page + 1 : page }
+                return this.loadListPage("search", url, page)
             } catch (e) {
                 return { comics: [], maxPage: page }
             }
@@ -279,134 +304,169 @@ class WNACG extends ComicSource {
     }
 
     // ============ 详情 / 章节 ============
-    comic = {
-        loadInfo: async (id) => {
-            let url = this.base + "/photos-index-aid-" + id + ".html"
-            let body = await this.fetchBody("detail", url)
-            let doc = new HtmlDocument(body)
-            let title = id
-            let cover = ""
-            let author = ""
-            let description = ""
-            let tags = []
-            let status = 0
-            // 用无原型的对象当字典：章节 id 若恰好是 `constructor`、
-            // `toString` 这类原型属性名，普通对象会因原型链上有值而被
-            // 误判成"已存在"，导致第 2 页起漏掉该章。
-            let chapters = Object.create(null)
-            let seen = Object.create(null)
-            try {
-                let h2 = doc.querySelector("h2")
-                if (h2) title = String(h2.text || "").trim() || id
+    _details = new Map()
 
-                let authorEl = doc.querySelector("div.uwuinfo p")
-                if (authorEl) author = String(authorEl.text || "").trim()
+    async loadDetail(id, base) {
+        let url = base + "/photos-index-aid-" + id + ".html"
+        let body = await this.fetchBody("detail", url)
+        let doc = new HtmlDocument(body)
+        let title = id
+        let cover = ""
+        let author = ""
+        let description = ""
+        let tags = []
+        let status = 0
+        // 用无原型的对象当字典：章节 id 若恰好是 `constructor`、
+        // `toString` 这类原型属性名，普通对象会因原型链上有值而被
+        // 误判成"已存在"，导致第 2 页起漏掉该章。
+        let chapters = Object.create(null)
+        let seen = Object.create(null)
+        try {
+            let h2 = doc.querySelector("h2")
+            if (h2) title = String(h2.text || "").trim() || id
 
-                let tagEls = doc.querySelectorAll("div.addtags a.tagshow")
-                for (let i = 0; i < tagEls.length; i++) {
-                    let t = String(tagEls[i].text || "").trim()
-                    if (t) tags.push(t)
+            let authorEl = doc.querySelector("div.uwuinfo p")
+            if (authorEl) author = String(authorEl.text || "").trim()
+
+            let tagEls = doc.querySelectorAll("div.addtags a.tagshow")
+            for (let i = 0; i < tagEls.length; i++) {
+                let t = String(tagEls[i].text || "").trim()
+                if (t) tags.push(t)
+            }
+
+            let coverImg = doc.querySelector("div.uwthumb img")
+            if (coverImg) cover = this.normalizeUrl(coverImg.attributes["src"], base)
+
+            let descEl = doc.querySelector("div.asTBcell p")
+            if (descEl) {
+                description = String(descEl.innerHTML || "")
+                    .replace(/<br\s*\/?>/gi, "\n")
+                    .replace(/<[^>]+>/g, "")
+                    .trim()
+            }
+
+            // 状态：`div.uwconn label` 里含「狀態」
+            let connEls = doc.querySelectorAll("div.uwconn")
+            for (let i = 0; i < connEls.length; i++) {
+                let text = String(connEls[i].text || "")
+                if (text.indexOf("狀態") !== -1 || text.indexOf("状态") !== -1) {
+                    status = text.indexOf("連載中") !== -1 || text.indexOf("连载中") !== -1 ? 0 : 1
+                    break
                 }
+            }
 
-                let coverImg = doc.querySelector("div.uwthumb img")
-                if (coverImg) {
-                    let src = String(coverImg.attributes["src"] || "").trim()
-                    if (src.startsWith("//")) cover = "https:" + src
-                    else if (src.startsWith("/")) cover = this.base + src
-                    else cover = src
-                }
-
-                let descEl = doc.querySelector("div.asTBcell p")
-                if (descEl) {
-                    description = String(descEl.innerHTML || "")
-                        .replace(/<br\s*\/?>/gi, "\n")
-                        .replace(/<[^>]+>/g, "")
-                        .trim()
-                }
-
-                // 状态：`div.uwconn label` 里含「狀態」
-                let connEls = doc.querySelectorAll("div.uwconn")
-                for (let i = 0; i < connEls.length; i++) {
-                    let text = String(connEls[i].text || "")
-                    if (text.indexOf("狀態") !== -1 || text.indexOf("状态") !== -1) {
-                        status = text.indexOf("連載中") !== -1 || text.indexOf("连载中") !== -1 ? 0 : 1
-                        break
-                    }
-                }
-
-                // 章节：`div.sr_compact a.tagshow[data-chid]`
-                let chapterEls = doc.querySelectorAll("div.sr_compact a.tagshow")
-                for (let i = 0; i < chapterEls.length; i++) {
-                    let chid = String(chapterEls[i].attributes["data-chid"] || "").trim()
+            const appendChapters = page => {
+                for (const el of page.querySelectorAll("div.sr_compact a.tagshow")) {
+                    const chid = String(el.attributes["data-chid"] || "").trim()
                     if (!chid || seen[chid]) continue
                     seen[chid] = true
-                    chapters[chid] = String(chapterEls[i].text || "").trim() || chid
+                    chapters[chid] = String(el.text || "").trim() || chid
                 }
+            }
+            appendChapters(doc)
+            // 单本相册的 photos-index-page-N-aid-X 是缩略图分页，不是目录。
+            let lastPage = 1
+            for (const link of doc.querySelectorAll("div.f_left.paginator a")) {
+                const m = String(link.attributes["href"] || "").match(/photos-index-aid-(\d+)-page-(\d+)\.html/)
+                if (m && m[1] === String(id)) lastPage = Math.max(lastPage, Number(m[2]))
+            }
+            doc.dispose()
+            doc = null
 
-                // 章节列表分页：补齐其它页
-                let lastPage = 1
-                let pageLinks = doc.querySelectorAll("div.f_left.paginator a")
-                for (let i = 0; i < pageLinks.length; i++) {
-                    let href = String(pageLinks[i].attributes["href"] || "")
-                    let m = href.match(/photos-index-aid-\d+-page-(\d+)\.html/)
-                    if (m) {
-                        let n = parseInt(m[1], 10)
-                        if (n > lastPage) lastPage = n
-                    }
+            // 每批最多两个请求，按页序合并，避免慢页导致章节乱序。
+            if (lastPage > 20) throw "Chapter directory exceeds the 20-page safety limit; please retry or use the official site"
+            const limit = lastPage
+            for (let p = 2; p <= limit; p += 2) {
+                const batch = []
+                for (let n = p; n <= Math.min(p + 1, limit); n++) {
+                    batch.push(this.fetchBody("chapters", base + "/photos-index-aid-" + id + "-page-" + n + ".html"))
                 }
-                doc.dispose()
-                doc = null
-
-                if (lastPage > 1) {
-                    let limit = Math.min(lastPage, 20)
-                    for (let p = 2; p <= limit; p++) {
-                        let pageBody = await this.fetchBody(
-                            "chapters",
-                            this.base + "/photos-index-aid-" + id + "-page-" + p + ".html"
-                        )
-                        let pageDoc = new HtmlDocument(pageBody)
-                        try {
-                            let els = pageDoc.querySelectorAll("div.sr_compact a.tagshow")
-                            for (let i = 0; i < els.length; i++) {
-                                let chid = String(els[i].attributes["data-chid"] || "").trim()
-                                if (!chid || seen[chid]) continue
-                                seen[chid] = true
-                                chapters[chid] = String(els[i].text || "").trim() || chid
-                            }
-                        } finally {
-                            pageDoc.dispose()
-                        }
-                    }
+                for (const html of await Promise.all(batch)) {
+                    const page = new HtmlDocument(html)
+                    try { appendChapters(page) }
+                    finally { page.dispose() }
                 }
-            } finally {
-                if (doc) doc.dispose()
             }
+        } finally {
+            if (doc) doc.dispose()
+        }
 
-            if (!Object.keys(chapters).length) {
-                // 无章节时按整本一章处理（部分相册只有一话）
-                chapters[id] = "全一话"
+        if (!Object.keys(chapters).length) {
+            // 无章节时按整本一章处理（部分相册只有一话）
+            chapters[id] = "全一话"
+        }
+        // 站点按新→旧排列，阅读顺序需要反过来
+        let reversed = Object.create(null)
+        let keys = Object.keys(chapters)
+        for (let i = keys.length - 1; i >= 0; i--) {
+            reversed[keys[i]] = chapters[keys[i]]
+        }
+
+        let tagMap = {}
+        if (author) tagMap["作者"] = [author]
+        if (status === 0) tagMap["状态"] = ["连载中"]
+        else tagMap["状态"] = ["已完结"]
+        if (tags.length) tagMap["标签"] = tags
+
+        return new ComicDetails({
+            id: String(id),
+            title: title,
+            cover: cover,
+            description: description,
+            tags: tagMap,
+            chapters: { "每一话": reversed },
+        })
+    }
+
+    // 只替换 CDN 主机名；路径和 verify 签名保持原样。站点的图片镜像
+    // 共用签名，2026-12-27 实测 img4.wnimg3.cfd 整话 67/67 成功。
+    _mirrorUrl(url) {
+        const u = this.normalizeUrl(url)
+        if (/^https?:\/\/img\d+\.wnimg2\.cfd\//i.test(u)) {
+            return u.replace(/^https?:\/\/img\d+\.wnimg2\.cfd\//i, "https://img4.wnimg3.cfd/")
+        }
+        if (/^https?:\/\/t\d+\.wnimg2\.cfd\//i.test(u)) {
+            return u.replace(/^(https?:\/\/)t(\d+)\.wnimg2\.cfd\//i, "$1t$2.wnimg3.cfd/")
+        }
+        return u
+    }
+
+    // VeneraX 的 `http_client: dart:io` 标记会在发送前被客户端摘掉，
+    // 命中共享连接池；不要把它写进页面请求头。未命中镜像的 URL 保留
+    // 原传输方式。正文首次失败时退回原始签名 URL 的 HTTP/3 路径。
+    _imageConfig(original, useMirror) {
+        const headers = this.headers()
+        headers["Referer"] = this.base + "/"
+        headers["Accept"] = "image/avif,image/webp,image/png,image/*;q=0.8,*/*;q=0.5"
+        const mirror = this._mirrorUrl(original)
+        if (useMirror && mirror !== original) {
+            headers.http_client = "dart:io"
+            return {
+                url: mirror,
+                headers: headers,
+                onLoadFailed: () => this._imageConfig(original, false),
             }
-            // 站点按新→旧排列，阅读顺序需要反过来
-            let reversed = Object.create(null)
-            let keys = Object.keys(chapters)
-            for (let i = keys.length - 1; i >= 0; i--) {
-                reversed[keys[i]] = chapters[keys[i]]
+        }
+        return { url: original, headers: headers }
+    }
+
+    comic = {
+        loadInfo: async id => {
+            const base = this.base
+            const key = base + "/" + id
+            const cached = this._details.get(key)
+            if (cached && Date.now() < cached.until) return cached.result
+            const entry = { result: this.loadDetail(id, base), until: Infinity }
+            this._details.set(key, entry)
+            if (this._details.size > 24) this._details.delete(this._details.keys().next().value)
+            try {
+                const detail = await entry.result
+                entry.until = Date.now() + 60000
+                return detail
+            } catch (error) {
+                if (this._details.get(key) === entry) this._details.delete(key)
+                throw error
             }
-
-            let tagMap = {}
-            if (author) tagMap["作者"] = [author]
-            if (status === 0) tagMap["状态"] = ["连载中"]
-            else tagMap["状态"] = ["已完结"]
-            if (tags.length) tagMap["标签"] = tags
-
-            return new ComicDetails({
-                id: String(id),
-                title: title,
-                cover: cover,
-                description: description,
-                tags: tagMap,
-                chapters: { "每一话": reversed },
-            })
         },
 
         loadEp: async (comicId, epId) => {
@@ -442,16 +502,15 @@ class WNACG extends ComicSource {
             return { images: images }
         },
 
-        onImageLoad: (url) => {
-            let headers = this.headers()
-            headers["Referer"] = this.base + "/"
-            return { url: url, headers: headers }
-        },
+        onImageLoad: (url) => this._imageConfig(String(url), true),
 
         onThumbnailLoad: (url) => {
-            let headers = this.headers()
+            const original = this.normalizeUrl(url)
+            const mirror = this._mirrorUrl(original)
+            const headers = this.headers()
             headers["Referer"] = this.base + "/"
-            return { url: url, headers: headers }
+            if (mirror !== original) headers.http_client = "dart:io"
+            return { url: mirror, headers: headers }
         },
     }
 

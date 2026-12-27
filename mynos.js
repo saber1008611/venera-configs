@@ -125,7 +125,7 @@ const MYNOS_CATEGORY_PARTS = [
 class MyNows extends ComicSource {
     name = "cola漫画";
     key = "mynos";
-    version = "1.0.6";
+    version = "1.0.8";
     minAppVersion = "1.6.0";
     url = "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/mynos.js";
 
@@ -237,36 +237,116 @@ class MyNows extends ComicSource {
             [10, 2, 8, 4, 7, 6, 1, 5, 15, 11, 9, 14, 3, 12, 13, 0],
         ];
     }
+    // 签名和章节头会高频调用 BLAKE2s；把轮函数展开，避免每轮重复创建
+    // 常量数组、闭包和旋转函数调用。输出与原实现逐位一致。
+    static _b2SIGMA = null;
+    static _b2KEYCACHE = {};
+    static b2keyedState(key) {
+        const id = MyNows.hex(key);
+        const cached = MyNows._b2KEYCACHE[id];
+        if (cached) return cached;
+        const h = MyNows.b2iv();
+        h[0] = (h[0] ^ 0x01010000 ^ ((key.length & 0xff) << 8) ^ 32) >>> 0;
+        const kb = new Uint8Array(64); kb.set(key);
+        MyNows.b2compress(h, kb, 0, 64, false);
+        // 仅缓存内部固定密钥的 BLAKE2s 初始状态；设上限避免长期驻留任意输入。
+        if (Object.keys(MyNows._b2KEYCACHE).length >= 8) MyNows._b2KEYCACHE = {};
+        MyNows._b2KEYCACHE[id] = h.slice();
+        return h;
+    }
     static b2compress(h, block, off, t, last) {
-        const SIGMA = MyNows.b2sigma();
-        const IV = MyNows.b2iv();
+        const SIGMA = MyNows._b2SIGMA || (MyNows._b2SIGMA = MyNows.b2sigma());
         const m = new Array(16);
-        for (let i = 0; i < 16; i++) m[i] = MyNows.u32le(block, off + i * 4);
-        const v = h.concat(IV);
+        for (let i = 0, j = off; i < 16; i++, j += 4) {
+            m[i] = (block[j] | (block[j + 1] << 8) | (block[j + 2] << 16) | (block[j + 3] << 24)) >>> 0;
+        }
+        const v = [
+            h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7],
+            0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+            0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+        ];
         v[12] = (v[12] ^ (t >>> 0)) >>> 0;
         v[13] = (v[13] ^ Math.floor(t / 4294967296)) >>> 0;
         if (last) v[14] = (v[14] ^ 0xffffffff) >>> 0;
-        const G = (a, b, c, d, x, y) => {
-            v[a] = (v[a] + v[b] + x) >>> 0; v[d] = MyNows.rotr((v[d] ^ v[a]) >>> 0, 16);
-            v[c] = (v[c] + v[d]) >>> 0; v[b] = MyNows.rotr((v[b] ^ v[c]) >>> 0, 12);
-            v[a] = (v[a] + v[b] + y) >>> 0; v[d] = MyNows.rotr((v[d] ^ v[a]) >>> 0, 8);
-            v[c] = (v[c] + v[d]) >>> 0; v[b] = MyNows.rotr((v[b] ^ v[c]) >>> 0, 7);
-        };
+        let z = 0;
         for (let r = 0; r < 10; r++) {
             const s = SIGMA[r];
-            G(0, 4, 8, 12, m[s[0]], m[s[1]]); G(1, 5, 9, 13, m[s[2]], m[s[3]]);
-            G(2, 6, 10, 14, m[s[4]], m[s[5]]); G(3, 7, 11, 15, m[s[6]], m[s[7]]);
-            G(0, 5, 10, 15, m[s[8]], m[s[9]]); G(1, 6, 11, 12, m[s[10]], m[s[11]]);
-            G(2, 7, 8, 13, m[s[12]], m[s[13]]); G(3, 4, 9, 14, m[s[14]], m[s[15]]);
+            v[0] = (v[0] + v[4] + m[s[0]]) >>> 0;
+            z = v[12] ^ v[0]; v[12] = (z >>> 16) | (z << 16);
+            v[8] = (v[8] + v[12]) >>> 0;
+            z = v[4] ^ v[8]; v[4] = (z >>> 12) | (z << 20);
+            v[0] = (v[0] + v[4] + m[s[1]]) >>> 0;
+            z = v[12] ^ v[0]; v[12] = (z >>> 8) | (z << 24);
+            v[8] = (v[8] + v[12]) >>> 0;
+            z = v[4] ^ v[8]; v[4] = (z >>> 7) | (z << 25);
+            v[1] = (v[1] + v[5] + m[s[2]]) >>> 0;
+            z = v[13] ^ v[1]; v[13] = (z >>> 16) | (z << 16);
+            v[9] = (v[9] + v[13]) >>> 0;
+            z = v[5] ^ v[9]; v[5] = (z >>> 12) | (z << 20);
+            v[1] = (v[1] + v[5] + m[s[3]]) >>> 0;
+            z = v[13] ^ v[1]; v[13] = (z >>> 8) | (z << 24);
+            v[9] = (v[9] + v[13]) >>> 0;
+            z = v[5] ^ v[9]; v[5] = (z >>> 7) | (z << 25);
+            v[2] = (v[2] + v[6] + m[s[4]]) >>> 0;
+            z = v[14] ^ v[2]; v[14] = (z >>> 16) | (z << 16);
+            v[10] = (v[10] + v[14]) >>> 0;
+            z = v[6] ^ v[10]; v[6] = (z >>> 12) | (z << 20);
+            v[2] = (v[2] + v[6] + m[s[5]]) >>> 0;
+            z = v[14] ^ v[2]; v[14] = (z >>> 8) | (z << 24);
+            v[10] = (v[10] + v[14]) >>> 0;
+            z = v[6] ^ v[10]; v[6] = (z >>> 7) | (z << 25);
+            v[3] = (v[3] + v[7] + m[s[6]]) >>> 0;
+            z = v[15] ^ v[3]; v[15] = (z >>> 16) | (z << 16);
+            v[11] = (v[11] + v[15]) >>> 0;
+            z = v[7] ^ v[11]; v[7] = (z >>> 12) | (z << 20);
+            v[3] = (v[3] + v[7] + m[s[7]]) >>> 0;
+            z = v[15] ^ v[3]; v[15] = (z >>> 8) | (z << 24);
+            v[11] = (v[11] + v[15]) >>> 0;
+            z = v[7] ^ v[11]; v[7] = (z >>> 7) | (z << 25);
+            v[0] = (v[0] + v[5] + m[s[8]]) >>> 0;
+            z = v[15] ^ v[0]; v[15] = (z >>> 16) | (z << 16);
+            v[10] = (v[10] + v[15]) >>> 0;
+            z = v[5] ^ v[10]; v[5] = (z >>> 12) | (z << 20);
+            v[0] = (v[0] + v[5] + m[s[9]]) >>> 0;
+            z = v[15] ^ v[0]; v[15] = (z >>> 8) | (z << 24);
+            v[10] = (v[10] + v[15]) >>> 0;
+            z = v[5] ^ v[10]; v[5] = (z >>> 7) | (z << 25);
+            v[1] = (v[1] + v[6] + m[s[10]]) >>> 0;
+            z = v[12] ^ v[1]; v[12] = (z >>> 16) | (z << 16);
+            v[11] = (v[11] + v[12]) >>> 0;
+            z = v[6] ^ v[11]; v[6] = (z >>> 12) | (z << 20);
+            v[1] = (v[1] + v[6] + m[s[11]]) >>> 0;
+            z = v[12] ^ v[1]; v[12] = (z >>> 8) | (z << 24);
+            v[11] = (v[11] + v[12]) >>> 0;
+            z = v[6] ^ v[11]; v[6] = (z >>> 7) | (z << 25);
+            v[2] = (v[2] + v[7] + m[s[12]]) >>> 0;
+            z = v[13] ^ v[2]; v[13] = (z >>> 16) | (z << 16);
+            v[8] = (v[8] + v[13]) >>> 0;
+            z = v[7] ^ v[8]; v[7] = (z >>> 12) | (z << 20);
+            v[2] = (v[2] + v[7] + m[s[13]]) >>> 0;
+            z = v[13] ^ v[2]; v[13] = (z >>> 8) | (z << 24);
+            v[8] = (v[8] + v[13]) >>> 0;
+            z = v[7] ^ v[8]; v[7] = (z >>> 7) | (z << 25);
+            v[3] = (v[3] + v[4] + m[s[14]]) >>> 0;
+            z = v[14] ^ v[3]; v[14] = (z >>> 16) | (z << 16);
+            v[9] = (v[9] + v[14]) >>> 0;
+            z = v[4] ^ v[9]; v[4] = (z >>> 12) | (z << 20);
+            v[3] = (v[3] + v[4] + m[s[15]]) >>> 0;
+            z = v[14] ^ v[3]; v[14] = (z >>> 8) | (z << 24);
+            v[9] = (v[9] + v[14]) >>> 0;
+            z = v[4] ^ v[9]; v[4] = (z >>> 7) | (z << 25);
         }
         for (let i = 0; i < 8; i++) h[i] = (h[i] ^ v[i] ^ v[i + 8]) >>> 0;
     }
     static blake2sKeyed(key, data) {
-        const h = MyNows.b2iv();
-        h[0] = (h[0] ^ 0x01010000 ^ ((key.length & 0xff) << 8) ^ 32) >>> 0;
-        const kb = new Uint8Array(64); kb.set(key);
-        if (data.length === 0) { MyNows.b2compress(h, kb, 0, 64, true); return MyNows.wordsToBytes(h); }
-        MyNows.b2compress(h, kb, 0, 64, false);
+        if (data.length === 0) {
+            const h0 = MyNows.b2iv();
+            h0[0] = (h0[0] ^ 0x01010000 ^ ((key.length & 0xff) << 8) ^ 32) >>> 0;
+            const kb = new Uint8Array(64); kb.set(key);
+            MyNows.b2compress(h0, kb, 0, 64, true);
+            return MyNows.wordsToBytes(h0);
+        }
+        const h = MyNows.b2keyedState(key).slice();
         let off = 0, t = 64;
         const n = data.length;
         while (n - off > 64) { MyNows.b2compress(h, data, off, t + 64, false); off += 64; t += 64; }
@@ -422,10 +502,7 @@ class MyNows extends ComicSource {
         if (typeof data === "string") data = MyNows.utf8(data);
         const r = MyNows.mnsBuffer(2, data);
         const D = MyNows.blake2sKeyed(r.key, r.buf);
-        const h = MyNows.b2iv();
-        h[0] = (h[0] ^ 0x01010000 ^ (0x20 << 8) ^ 32) >>> 0;
-        const kb = new Uint8Array(64); kb.set(r.key);
-        MyNows.b2compress(h, kb, 0, 64, false);
+        const h = MyNows.b2keyedState(r.key).slice();
         const Bb = new Uint8Array(64);
         Bb[0] = 0x4d; Bb[1] = 0x4e; Bb[2] = 0x53; Bb[3] = 0x32; Bb[4] = 0x46;
         let l = BigInt(data.length);
@@ -927,6 +1004,41 @@ class MyNows extends ComicSource {
         return { images: images };
     }
 
+    // QuickJS 回调与滚动共用主线程。多张图一起到达时，每次处理后
+    // 给布局和绘制留出时间。空闲时第一张仍同步返回，不额外复制图片。
+    _imageJobs = [];
+    _nextImageAt = 0;
+
+    handlePage(data, key) {
+        const run = () => {
+            const start = Date.now();
+            try {
+                return MyNows.toAB(MyNows.decryptImage(data, key));
+            } finally {
+                const end = Date.now();
+                this._nextImageAt = end + Math.min(12, Math.max(2, end - start + 3));
+            }
+        };
+        if (typeof setTimeout !== "function" ||
+            (!this._imageJobs.length && Date.now() >= this._nextImageAt)) {
+            return run();
+        }
+        return new Promise((resolve, reject) => {
+            this._imageJobs.push({ run, resolve, reject });
+            if (this._imageJobs.length === 1) this.scheduleImageJob();
+        });
+    }
+
+    scheduleImageJob() {
+        const wait = Math.max(1, Math.min(12, this._nextImageAt - Date.now()));
+        setTimeout(() => {
+            const job = this._imageJobs.shift();
+            try { job.resolve(job.run()); }
+            catch (error) { job.reject(error); }
+            if (this._imageJobs.length) this.scheduleImageJob();
+        }, wait);
+    }
+
     onImageLoad(url, comicId, epId) {
         const u = String(url);
         const key = this._imgKeys[u];
@@ -938,11 +1050,14 @@ class MyNows extends ComicSource {
             return {
                 headers: headers,
                 // onResponse 必须返回 ArrayBuffer：Dart 侧结果经过 _jsToDart 会变成 Uint8List / List<int>。
-                onResponse: (data) => MyNows.toAB(MyNows.decryptImage(data, key)),
+                onResponse: (data) => this.handlePage(data, key),
             };
         }
         if (MyNows.isCoverHost(u)) {
-            return { headers: MyNows.coverHeaders(MyNows.urlPath(u), String(MyNows.nowTs())) };
+            const headers = MyNows.coverHeaders(MyNows.urlPath(u), String(MyNows.nowTs()));
+            // 封面和章节图一样走 VeneraX 的共享直连池，避免一次滚动新建大量连接。
+            headers.http_client = "dart:io";
+            return { headers: headers };
         }
         return {};
     }
@@ -950,7 +1065,10 @@ class MyNows extends ComicSource {
     onThumbnailLoad(url) {
         const u = String(url);
         if (MyNows.isCoverHost(u)) {
-            return { headers: MyNows.coverHeaders(MyNows.urlPath(u), String(MyNows.nowTs())) };
+            const headers = MyNows.coverHeaders(MyNows.urlPath(u), String(MyNows.nowTs()));
+            // 内部传输标记由 VeneraX 消费，不会发送给 CDN。
+            headers.http_client = "dart:io";
+            return { headers: headers };
         }
         return {};
     }

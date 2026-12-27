@@ -1,3 +1,10 @@
 .idea
 .vscode
 test/
+
+# Miwu rewrite: local research captures, third-party working trees and dependencies
+docs/learning/miwu_rewrite_20261226/raw_probe/
+docs/learning/miwu_rewrite_20261226/probes/
+docs/learning/miwu_rewrite_20261226/upstream/
+docs/learning/miwu_rewrite_20261226/harness/node_modules/
+docs/learning/miwu_rewrite_20261226/*.headers
