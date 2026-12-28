@@ -1,7 +1,7 @@
 class CopyManga extends ComicSource {
     name = "拷贝漫画"
     key = "copy_manga"
-    version = "1.7.8"
+    version = "1.7.9"
     minAppVersion = "1.6.0"
     url = "https://raw.githubusercontent.com/handahao666-boop/venera_comic_source/main/copy_manga.js"
     // v1.7.2 基于用户提供的 v1.6.6，仅调整发布版本和更新地址。响应回放、真网读取样本与桌面导入通过，覆盖范围及未验证项见仓库 docs 发布记录。
@@ -20,6 +20,7 @@ class CopyManga extends ComicSource {
         this.deleteData("_virtual_ip");
         if (oldInfo) this.saveData("_exclude_deviceinfo", oldInfo);
         if (oldDev) this.saveData("_exclude_device", oldDev);
+        this.refreshAppApi();
     }
     /**
      * 记录本会话内被风控(210)的设备指纹，后续生成时优先排除，池子用尽才允许复用
@@ -144,7 +145,7 @@ class CopyManga extends ComicSource {
         return h;
     }
     static defaultCopyRegion = "0"
-    static defaultImageQuality = "1200"
+    static defaultImageQuality = "1500"
     static defaultApiUrl = 'api.copy2000.online'
     static searchApi = "/api/kb/web/searchb/comics"
     // 高级真实设备指纹池（模拟主流安卓/iOS机型，避免特征单一）
@@ -226,12 +227,14 @@ class CopyManga extends ComicSource {
     }
     get apiUrl() {
         const configured = this.loadSetting('base_url')
-        // Prefer the explicit user setting / built-in host. The host reported
-        // by network2 is not used: on the current network it added about 3s
-        // per API request compared with the built-in host. Skipping discovery
-        // also avoids an extra request every time the source starts.
+        // base_url is a setting descriptor, not a place to persist the result
+        // of network2 discovery. Keep a custom user setting, otherwise use
+        // the host learned for this session (and the built-in host before
+        // or when discovery fails).
         let host = typeof configured === 'string' ? configured.trim() : ''
-        if (!host) host = CopyManga.defaultApiUrl
+        if (!host || host === CopyManga.defaultApiUrl) {
+            host = this._resolvedApiHost || CopyManga.defaultApiUrl
+        }
         host = host.replace(/^https?:\/\//i, '').replace(/\/+$/, '')
         return `https://${host}`
     }
@@ -243,7 +246,8 @@ class CopyManga extends ComicSource {
     }
     init() {
         this.author_path_word_dict = {}
-        this._searchApiRefreshAttempted = false
+        this.refreshSearchApi()
+        this.refreshAppApi()
     }
     /// account
     account = {
@@ -588,10 +592,6 @@ class CopyManga extends ComicSource {
                     q_type = options[0];
                 }
                 keyword = encodeURIComponent(keyword)
-                if (this.loadSetting('search_api') === "webAPI" && !this._searchApiRefreshAttempted) {
-                    this._searchApiRefreshAttempted = true
-                    await this.refreshSearchApi()
-                }
                 let search_url = this.loadSetting('search_api') === "webAPI"
                     ? `${this.apiUrl}${CopyManga.searchApi}`
                     : `${this.apiUrl}/api/v3/search/comic`
@@ -685,7 +685,6 @@ class CopyManga extends ComicSource {
             if (res.status !== 200) {
                 throw `Invalid status code: ${res.status}`
             }
-            this._details.clear()
             return "ok"
         },
         loadComics: async (page, folder) => {
@@ -732,195 +731,263 @@ class CopyManga extends ComicSource {
             }
         }
     }
-    async loadDetail(id) {
-        let getChapters = async (id, groups) => {
-            const fetchSingle = async path => {
-                const eps = new Map()
-                const reqId = await this.getReqID()
-                let offset = 0
-                let total
-                let requestedPages = 0
-                do {
-                    if (++requestedPages > 100) throw "Chapter directory exceeds the safety limit"
-                    const query = offset === 0 ? "&in_mainland=true&request_id=" + reqId : ""
-                    await this.throttle()
-                    const res = await Network.get(
-                        this.apiUrl + "/api/v3/comic/" + id + "/group/" + path +
-                        "/chapters?limit=100&offset=" + offset + query,
-                        { ...this.headers, "cache-time": "no" }
-                    )
-                    if (res.status === 210) throw "210：章节目录请求受限，请稍后再试"
-                    if (res.status !== 200) throw "目录请求失败：HTTP " + res.status
-                    const page = JSON.parse(res.body).results
-                    if (!Array.isArray(page?.list)) throw "未获取到章节列表，请稍后再试"
-                    total = Number(page.total ?? (offset + page.list.length))
-                    if (!Number.isSafeInteger(total) || total < 0 || (page.total == null && page.list.length >= 100)) throw "Invalid chapter directory total"
-                    if (!page.list.length && offset < total) throw "章节列表不完整，请稍后再试"
-                    const before = eps.size
-                    for (const ep of page.list) {
-                        if (ep?.uuid == null || ep.uuid === "") throw "Invalid chapter identifier"
-                        eps.set(ep.uuid, ep.name)
-                    }
-                    if (page.list.length && eps.size === before) throw "Chapter pagination repeated; please retry"
-                    offset += page.list.length
-                } while (offset < total)
-                return eps
-            }
-            const keys = Object.keys(groups)
-            const result = Object.create(null)
-            // 一次最多两个分组，按接口给出的顺序合并，不额外并发请求同组分页。
-            for (let i = 0; i < keys.length; i += 2) {
-                await Promise.all(keys.slice(i, i + 2).map(async group => {
-                    result[group] = await fetchSingle(groups[group].path_word)
-                }))
-            }
-            if (this.isAppVersionAfter("1.3.0")) {
-                let sortedResult = new Map();
-                for (let key of keys) {
-                    let name = groups[key]["name"];
-                    sortedResult.set(name, result[key]);
-                }
-                return sortedResult;
-            } else {
-                let merged = new Map();
-                for (let key of keys) {
-                    for (let [k, v] of result[key]) {
-                        merged.set(k, v);
-                    }
-                }
-                return merged;
-            }
-        }
-        const getFavoriteStatus = async () => {
-            if (!this.loadData("token")) return false
-            try {
-                const res = await Promise.race([
-                    Network.get(this.apiUrl + "/api/v3/comic2/" + id + "/query",
-                        { ...this.headers, "cache-time": "no" }),
-                    new Promise(resolve => setTimeout(() => resolve(null), 1500))
-                ])
-                return res?.status === 200 && JSON.parse(res.body).results?.collect != null
-            } catch (_) { return false }
-        }
-        const reqId = await this.getReqID()
-        await this.throttle()
-        // 拿到分组即可请求目录，收藏状态单独等待。遇到限流立即提示。
-        const favorite = getFavoriteStatus()
-        const res = await Network.get(
-            this.apiUrl + "/api/v3/comic2/" + id + "?in_mainland=true&request_id=" + reqId + "&platform=3",
-            { ...this.headers, "cache-time": "no" }
-        )
-        if (res.status === 210) throw "210：漫画详情请求受限，请稍后再试"
-        if (res.status !== 200) throw "详情请求失败：HTTP " + res.status
-        const data = JSON.parse(res.body).results
-        if (!data?.comic || !data.groups) throw "漫画详情或分组为空，请稍后再试"
-        const comicData = data.comic
-        let title = comicData.name;
-        let cover = comicData.cover;
-        let authors = comicData.author.map(e => e.name);
-        if (Object.keys(this.author_path_word_dict).length > 100) {
-            this.author_path_word_dict = {};
-        }
-        comicData.author.forEach(e => (this.author_path_word_dict[e.name] = e.path_word));
-        let tags = comicData.theme.map(e => e?.name).filter(name => name !== undefined && name !== null);
-        let updateTime = comicData.datetime_updated ? comicData.datetime_updated : "";
-        let description = comicData.brief;
-        let chapters = await getChapters(id, data.groups);
-        let status = comicData.status.display;
-        return {
-            title: title,
-            cover: cover,
-            description: description,
-            tags: {
-                "作者": authors,
-                "更新": [updateTime],
-                "标签": tags,
-                "状态": [status],
-            },
-            chapters: chapters,
-            isFavorite: await favorite,
-            subId: comicData.uuid
-        }
-    }
-
-    _details = new Map()
-    _detailScope = null
     comic = {
-        loadInfo: async id => {
-            const scope = JSON.stringify([this.apiUrl, this.copyRegion, this.loadData("token")])
-            if (this._detailScope !== scope) {
-                this._details.clear()
-                this._detailScope = scope
+        loadInfo: async (id) => {
+            let getChapters = async (id, groups) => {
+                let fetchSingle = async (id, path) => {
+                    let reqId = await this.getReqID();
+                    await this.throttle();
+                    let res = await Network.get(
+                        `${this.apiUrl}/api/v3/comic/${id}/group/${path}/chapters?limit=100&offset=0&in_mainland=true&request_id=${reqId}`,
+                        this.headers
+                    );
+                    if (res.status === 210) {
+                        throw "210：章节列表访问过于频繁，已被官方风控限制，请尝试切换海外线路或点击设置里的“重置设备指纹池”";
+                    }
+                    if (res.status !== 200) {
+                        throw `Invalid status code: ${res.status}`;
+                    }
+                    let data = JSON.parse(res.body);
+                    let eps = new Map();
+                    data.results.list.forEach((e) => {
+                        let title = e.name;
+                        let id = e.uuid;
+                        eps.set(id, title);
+                    });
+                    let maxChapter = data.results.total;
+                    if (maxChapter > 100) {
+                        let offset = 100;
+                        while (offset < maxChapter) {
+                            await this.throttle();
+                            res = await Network.get(
+                                `${this.apiUrl}/api/v3/comic/${id}/group/${path}/chapters?limit=100&offset=${offset}`,
+                                this.headers
+                            );
+                            if (res.status === 210) {
+                                throw "210：章节列表访问过于频繁，已被官方风控限制，请尝试切换海外线路或点击设置里的“重置设备指纹池”";
+                            }
+                            if (res.status !== 200) {
+                                throw `Invalid status code: ${res.status}`;
+                            }
+                            data = JSON.parse(res.body);
+                            data.results.list.forEach((e) => {
+                                let title = e.name;
+                                let id = e.uuid;
+                                eps.set(id, title)
+                            });
+                            offset += 100;
+                        }
+                    }
+                    return eps;
+                };
+                let keys = Object.keys(groups);
+                let result = {};
+                let futures = [];
+                for (let group of keys) {
+                    let path = groups[group]["path_word"];
+                    futures.push((async () => {
+                        result[group] = await fetchSingle(id, path);
+                    })());
+                }
+                await Promise.all(futures);
+                if (this.isAppVersionAfter("1.3.0")) {
+                    let sortedResult = new Map();
+                    for (let key of keys) {
+                        let name = groups[key]["name"];
+                        sortedResult.set(name, result[key]);
+                    }
+                    return sortedResult;
+                } else {
+                    let merged = new Map();
+                    for (let key of keys) {
+                        for (let [k, v] of result[key]) {
+                            merged.set(k, v);
+                        }
+                    }
+                    return merged;
+                }
             }
-            const key = String(id)
-            const cached = this._details.get(key)
-            if (cached && Date.now() < cached.until) return cached.result
-            const entry = { result: this.loadDetail(id), until: Infinity }
-            this._details.set(key, entry)
-            if (this._details.size > 12) this._details.delete(this._details.keys().next().value)
-            try {
-                const result = await entry.result
-                entry.until = Date.now() + 30000
-                return result
-            } catch (error) {
-                if (this._details.get(key) === entry) this._details.delete(key)
-                throw error
+            let getFavoriteStatus = async (id) => {
+                // 未登录时不可能有收藏状态，直接跳过这次网络请求
+                if (!this.loadData('token')) return false;
+                let res = null;
+                try {
+                    res = await Promise.race([
+                        Network.get(`${this.apiUrl}/api/v3/comic2/${id}/query`, this.headers),
+                        new Promise((resolve) => setTimeout(() => resolve(null), 1500))
+                    ]);
+                } catch (e) {
+                    return false;
+                }
+                if (!res) return false;
+                if (res.status === 210) {
+                    return false;
+                }
+                if (res.status !== 200) {
+                    throw `Invalid status code: ${res.status}`;
+                }
+                return JSON.parse(res.body).results.collect != null;
+            }
+            //====修改====详情请求加重试: 硬风控210/软风控results:null都重置指纹+退避重试
+            let results;
+            let data = null;
+            for (let attempt = 0; attempt < 3; attempt++) {
+                let reqId = await this.getReqID();
+                await this.throttle();
+                results = await Promise.all([
+                    Network.get(
+                        `${this.apiUrl}/api/v3/comic2/${id}?in_mainland=true&request_id=${reqId}&platform=3`,
+                        this.headers
+                    ),
+                    getFavoriteStatus.bind(this)(id)
+                ])
+                if (results[0].status === 210) {
+                    // 硬风控: 记录被封指纹 + 重置 + 阶梯退避
+                    this.markDeviceBlocked();
+                    this.autoResetDeviceFingerprint();
+                    let waitTime = 10000 + attempt * 10000;
+                    console.log(`详情触发210风控，等待 ${waitTime / 1000}s 后重试 (${attempt + 1}/3)`);
+                    await new Promise((resolve) => setTimeout(resolve, waitTime));
+                    continue;
+                }
+                if (results[0].status !== 200) {
+                    throw `Invalid status code: ${results[0].status}`;
+                }
+                data = JSON.parse(results[0].body).results;
+                if (!data || !data.comic) {
+                    // 软风控(200+results:null): 重置指纹 + 退避重试, 不再报TypeError
+                    this.autoResetDeviceFingerprint();
+                    let waitTime = 10000 + attempt * 10000;
+                    console.log(`详情返回空数据(软风控)，等待 ${waitTime / 1000}s 后重试 (${attempt + 1}/3)`);
+                    await new Promise((resolve) => setTimeout(resolve, waitTime));
+                    continue;
+                }
+                break;
+            }
+            if (!data || !data.comic) {
+                throw "210：漫画详情访问过于频繁，已被官方风控限制。请稍后重试或点击设置里的“重置设备指纹池”";
+            }
+            let comicData = data.comic;
+            //====结束修改====
+            let title = comicData.name;
+            let cover = comicData.cover;
+            let authors = comicData.author.map(e => e.name);
+            if (Object.keys(this.author_path_word_dict).length > 100) {
+                this.author_path_word_dict = {};
+            }
+            comicData.author.forEach(e => (this.author_path_word_dict[e.name] = e.path_word));
+            let tags = comicData.theme.map(e => e?.name).filter(name => name !== undefined && name !== null);
+            let updateTime = comicData.datetime_updated ? comicData.datetime_updated : "";
+            let description = comicData.brief;
+            let chapters = await getChapters(id, data.groups);
+            let status = comicData.status.display;
+            return {
+                title: title,
+                cover: cover,
+                description: description,
+                tags: {
+                    "作者": authors,
+                    "更新": [updateTime],
+                    "标签": tags,
+                    "状态": [status],
+                },
+                chapters: chapters,
+                isFavorite: results[1],
+                subId: comicData.uuid
             }
         },
         loadEp: async (comicId, epId) => {
-            // Do not rotate client identity or automatically retry a rate-limited
-            // or access-denied chapter. Let the user retry after the server allows it.
-            const reqId = await this.getReqID();
-            await this.throttle();
-            const res = await Network.get(
-                this.apiUrl + "/api/v3/comic/" + comicId + "/chapter2/" + epId +
-                    "?in_mainland=true&request_id=" + reqId,
-                { ...this.headers, "cache-time": "no" }
-            );
-            if (res.status === 210 || res.status === 429 || res.status === 503) {
-                const retryKey = Object.keys(res.headers || {}).find(k => k.toLowerCase() === "retry-after");
-                const retryHeader = retryKey ? String(res.headers[retryKey]) : "";
-                let seconds = /^\d+$/.test(retryHeader) ? Number(retryHeader) : null;
-                if (seconds === null && retryHeader && Number.isFinite(Date.parse(retryHeader))) {
-                    seconds = Math.max(0, Math.ceil((Date.parse(retryHeader) - Date.now()) / 1000));
-                }
-                if (seconds === null) {
-                    try {
-                        const message = String(JSON.parse(res.body).message || "");
-                        const match = message.match(/Expected available in\s+(\d+)\s*seconds/i);
-                        if (match) seconds = Number(match[1]);
-                    } catch (_) {}
-                }
-                throw "HTTP " + res.status + ": " + (seconds !== null && Number.isFinite(seconds)
-                    ? "\u670d\u52a1\u5668\u6682\u65f6\u9650\u5236\u8bbf\u95ee\uff0c\u8bf7\u81f3\u5c11\u7b49\u5f85 " + seconds + " \u79d2\u540e\u91cd\u8bd5"
-                    : "\u670d\u52a1\u5668\u6682\u65f6\u4e0d\u53ef\u7528\uff0c\u8bf7\u7a0d\u540e\u91cd\u8bd5");
+            //====修改====读取配置：是否每一章强制重置指纹
+            const autoResetEveryChapter = this.loadSetting('auto_reset_finger_every_ep') === "1";
+            if(autoResetEveryChapter){
+                this.autoResetDeviceFingerprint();
             }
-            if (res.status === 401 || res.status === 403) {
-                throw "HTTP " + res.status + ": \u8bbf\u95ee\u53d7\u9650\uff0c\u8bf7\u786e\u8ba4\u767b\u5f55\u548c\u9605\u8bfb\u6743\u9650";
-            }
-            if (res.status !== 200) throw "\u7ae0\u8282\u8bf7\u6c42\u5931\u8d25\uff1aHTTP " + res.status;
+            //====结束修改====
+
+            let attempt = 0;
+            const maxAttempts = 6;
+            let res;
             let data;
-            try { data = JSON.parse(res.body); }
-            catch (_) { throw "\u7ae0\u8282\u54cd\u5e94\u683c\u5f0f\u5f02\u5e38\uff0c\u8bf7\u7a0d\u540e\u91cd\u8bd5"; }
-            const chapter = data?.results?.chapter;
-            if (!Array.isArray(chapter?.contents) || !chapter.contents.length) {
-                throw "\u7ae0\u8282\u5185\u5bb9\u4e0d\u53ef\u7528\uff0c\u8bf7\u786e\u8ba4\u9605\u8bfb\u6743\u9650\u6216\u7a0d\u540e\u91cd\u8bd5";
-            }
-            const imagesUrls = chapter.contents.map(e => e?.url);
-            const orders = chapter.words;
-            if (imagesUrls.some(url => typeof url !== "string" || !url) || !Array.isArray(orders) || orders.length !== imagesUrls.length) {
-                throw "\u7ae0\u8282\u9875\u9762\u6570\u636e\u4e0d\u5b8c\u6574";
-            }
-            const hdImagesUrls = imagesUrls.map(url => url.replace(/([./])c\d+x\.[a-zA-Z]+$/, "$1c" + this.imageQuality + "x.webp"));
-            const images = new Array(hdImagesUrls.length).fill("");
-            for (let i = 0; i < hdImagesUrls.length; i++) {
-                const order = Number(orders[i]);
-                if (!Number.isInteger(order) || order < 0 || order >= images.length || images[order]) {
-                    throw "\u7ae0\u8282\u9875\u9762\u987a\u5e8f\u5f02\u5e38";
+            while (attempt < maxAttempts) {
+                try {
+                    let reqId = await this.getReqID();
+                    await this.throttle();
+                    res = await Network.get(
+                        `${this.apiUrl}/api/v3/comic/${comicId}/chapter2/${epId}?in_mainland=true&request_id=${reqId}`,
+                        {
+                            ...this.headers
+                        }
+                    );
+                    if (res.status === 210) {
+                        //====修改====捕获210风控，自动重置指纹再重试
+                        this.markDeviceBlocked();
+                        console.log(`检测到210风控，执行自动重置设备指纹`);
+                        this.autoResetDeviceFingerprint();
+                        //====结束修改====
+
+                        let waitTime = 10000 + attempt * 5000; // 阶梯退避重试
+                        try {
+                            let responseBody = JSON.parse(res.body);
+                            if (
+                                responseBody.message &&
+                                responseBody.message.includes("Expected available in")
+                            ) {
+                                let match = responseBody.message.match(/(\d+)\s*seconds/);
+                                if (match && match[1]) {
+                                    waitTime = parseInt(match[1]) * 1000;
+                                }
+                            }
+                        } catch (e) {
+                        }
+                        console.log(`Chapter ${epId} 触发风控(210)，等待 ${waitTime / 1000}s 后重试 (${attempt + 1}/${maxAttempts})`);
+                        await new Promise((resolve) => setTimeout(resolve, waitTime));
+                        attempt++;
+                        if (attempt >= maxAttempts) {
+                            throw "210：章节内容加载频繁，已被官方风控限制。请尝试切换【海外线路】或点击设置里的“重置设备指纹池”。";
+                        }
+                        continue;
+                    }
+                    if (res.status !== 200) {
+                        throw `Invalid status code: ${res.status}`;
+                    }
+                    data = JSON.parse(res.body);
+                    if (!data.results || !data.results.chapter || !Array.isArray(data.results.chapter.contents)) {
+                        //====修改====软风控(200+空章节数据): 重置指纹+退避重试, 与210同样处理
+                        console.log(`检测到软风控(章节空数据)，执行自动重置设备指纹`);
+                        this.autoResetDeviceFingerprint();
+                        let waitTime = 10000 + attempt * 5000;
+                        console.log(`Chapter ${epId} 触发软风控，等待 ${waitTime / 1000}s 后重试 (${attempt + 1}/${maxAttempts})`);
+                        await new Promise((resolve) => setTimeout(resolve, waitTime));
+                        attempt++;
+                        if (attempt >= maxAttempts) {
+                            throw "210：章节内容加载频繁，已被官方风控限制。请尝试切换【海外线路】或点击设置里的“重置设备指纹池”。";
+                        }
+                        continue;
+                        //====结束修改====
+                    }
+                    let imagesUrls = data.results.chapter.contents.map((e) => e.url);
+                    let orders = data.results.chapter.words;
+                    let hdImagesUrls = imagesUrls.map((url) => {
+                        return url.replace(/([./])c\d+x\.[a-zA-Z]+$/, `$1c${this.imageQuality}x.webp`)
+                    })
+                    let images = new Array(hdImagesUrls.length).fill("");
+                    for (let i = 0; i < hdImagesUrls.length; i++) {
+                        images[orders[i]] = hdImagesUrls[i];
+                    }
+                    return {
+                        images: images,
+                    };
+                } catch (error) {
+                    if (typeof error === 'string' && error.startsWith("210")) {
+                        throw error;
+                    }
+                    attempt++;
+                    if (attempt >= maxAttempts) {
+                        throw error;
+                    }
+                    await new Promise((resolve) => setTimeout(resolve, 3000));
                 }
-                images[order] = hdImagesUrls[i];
             }
-            return { images };
         },
         loadComments: async (comicId, subId, page, replyTo) => {
             let url = `${this.apiUrl}/api/v3/comments?comic_id=${subId}&limit=20&offset=${(page - 1) * 20}`;
@@ -1084,7 +1151,7 @@ class CopyManga extends ComicSource {
                 {value:"0",text:"关闭(仅风控210才自动重置)"},
                 {value:"1",text:"开启，每一章都重置指纹"}
             ],
-            default:"0"
+            default:"1"
         },
         enable_virtual_ip: {
             title: "虚拟IP轮换(实验性,默认关闭)",
@@ -1164,6 +1231,7 @@ class CopyManga extends ComicSource {
                 this.deleteData("_exclude_deviceinfo");
                 this.deleteData("_exclude_device");
                 this.deleteData("_blocked_deviceinfos");
+                this.refreshAppApi();
             }
         },
     }
@@ -1192,6 +1260,25 @@ class CopyManga extends ComicSource {
             }
         } catch (e) {
             // 网络抖动时静默跳过, 保持默认 searchApi, 避免 init 产生未处理异常
+        }
+    }
+    async refreshAppApi() {
+        try {
+            const url = "https://api.copy-manga.com/api/v3/system/network2?platform=3"
+            const res = await fetch(url, { headers: this.headers });
+            if (res.status === 200) {
+                let data = await res.json();
+                if (data && data.results && Array.isArray(data.results.api) && data.results.api.length > 0) {
+                    const entry = data.results.api[0];
+                    const rawHost = typeof entry === 'string' ? entry : Array.isArray(entry) && typeof entry[0] === 'string' ? entry[0] : '';
+                    const host = rawHost.trim();
+                    if (/^api\.(?:copy2000\.online|copy202601\.com|copy-manga\.com)$/i.test(host)) {
+                        this._resolvedApiHost = host;
+                    }
+                }
+            }
+        } catch (e) {
+            // 网络失败时保留当前 base_url, 不打断 init
         }
     }
 }
