@@ -94,5 +94,13 @@
     "key": "mynos",
     "version": "1.0.8",
     "description": "cola漫画（喵诺斯官方 App 接口）。纯 JS 实现请求签名/HPS1 v9 表单加密/响应解密/章节图片 AES 解密；网络报错时提示切换移动网络；发现页为「推荐」，提供排序（上线日期/评分最高）、分类、地区、状态、标签五组完整筛选；分类页「cola漫画」含书库分类、书库地区、连载状态、更新列表、综合排行榜、女生排行榜、男生排行榜七栏，书库按排序→分类→地区→状态→标签排列，栏目固定条件后自动隐藏已固定维度；三页排行榜共 16 榜并使用 relationId 映射漫画；支持搜索、详情、章节图片与封面。；1.0.8：封面改走 VeneraX 共享直连池（保留原有源回退），优化 BLAKE2s 签名与固定密钥初始状态缓存"
+  },
+  {
+    "name": "巴卡漫画",
+    "fileName": "bakamh.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/bakamh.js",
+    "key": "bakamh",
+    "version": "1.0.0",
+    "description": "迷雾漫画（BakaMH），默认 miwumiwu.cv，可自定义 HTTPS 基础 URL。发现和搜索支持排序、分类多选、分类条件、作者、状态多选、标签及标签条件。分类页支持排序、分类和状态筛选。VeneraX 4.41.8 起支持网页弹窗登录及会话复用，站点仍可能要求人工验证。原插件提示第三方登录有封号风险。"
   }
 ]
