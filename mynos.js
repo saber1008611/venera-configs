@@ -141,7 +141,7 @@ class MyNows extends ComicSource {
 
     name = "cola漫画";
     key = "mynos";
-    version = "1.0.11";
+    version = "1.0.10";
     minAppVersion = "1.6.0";
     url = "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/mynos.js";
 
@@ -766,11 +766,10 @@ class MyNows extends ComicSource {
             const c = this.makeComic(list[i]);
             if (c) comics.push(c);
         }
-        // 不信任响应里的 n 标志：它在第 10 页就会变假，导致列表只能翻 10 页。
-        // 改为只要本页有数据就报还有下一页，直到某页返回空列表才停。
         let maxPage;
-        if (comics.length > 0) maxPage = page + 1;
-        else maxPage = page > 1 ? page - 1 : 1;
+        if (d && d.n) maxPage = page + 1;
+        else if (comics.length === 0 && page > 1) maxPage = page - 1;
+        else maxPage = page;
         return { comics: comics, maxPage: maxPage };
     }
     rankResult(d) {
