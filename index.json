@@ -16,6 +16,14 @@
     "description": "旧版拷贝漫画（保留拷贝 + 热辣双线路），支持发现页筛选；拷贝触发防盗版时自动切到热辣线路。复用已打开作品的详情标签，后续加载列表时可按标签屏蔽，不额外请求详情。"
   },
   {
+    "name": "动漫屋",
+    "fileName": "dm5.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/dm5.js",
+    "key": "dm5",
+    "version": "7.1.1",
+    "description": "无代理直连实测可用（2026-12-16）；7.1.1：官方已下架的漫画与旧章节明确提示不再提供在线阅读；保留7.1.0的发现页与分类页排序、题材、地区、受众、状态、付费、首字母筛选，分类固定条件自动隐藏，每页200条并按实际总数分页"
+  },
+  {
     "name": "MangaDex",
     "fileName": "manga_dex.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/manga_dex.js",
