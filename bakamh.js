@@ -23,7 +23,7 @@ class BakaMH extends ComicSource {
 
     name = "巴卡漫画"
     key = "bakamh"
-    version = "1.0.1"
+    version = "1.0.2"
     minAppVersion = "1.6.0"
     url = "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/bakamh.js"
     site = "https://miwumiwu.cv"
@@ -88,12 +88,12 @@ class BakaMH extends ComicSource {
     filters(search) {
         const sorts = BakaMH.choices(BakaMH.sorts)
         if (search) sorts.unshift(sorts.pop())
+        else sorts.pop()
         return [
             { label: "排序", type: "select", options: sorts, default: search ? "relevance" : "latest" },
-            { label: "分类", type: "multi-select", options: BakaMH.choices(BakaMH.genres), default: [] },
-            { label: "分类条件", type: "select", options: ["or-包含任一", "and-包含全部"], default: "or" },
+            { label: "分类", type: "select", options: ["all-全部", ...BakaMH.choices(BakaMH.genres)], default: "all" },
             { label: "作者", type: "text", default: "" },
-            { label: "状态", type: "multi-select", options: BakaMH.choices(BakaMH.statuses), default: [] },
+            { label: "状态", type: "select", options: ["all-全部", ...BakaMH.choices(BakaMH.statuses)], default: "all" },
             { label: "标签（逗号分隔，最多 10 个）", type: "text", default: "" },
             { label: "标签条件", type: "select", options: ["and-包含全部", "or-包含任一"], default: "and" },
         ]
@@ -139,7 +139,7 @@ class BakaMH extends ComicSource {
 
     categoryComics = {
         optionList: [
-            { label: "排序", options: BakaMH.choices(BakaMH.sorts) },
+            { label: "排序", options: BakaMH.choices(BakaMH.sorts.slice(0, -1)) },
             {
                 label: "分类", options: ["all-全部", ...BakaMH.choices(BakaMH.genres)],
                 showWhen: ["全部漫画", "作者", "标签", ...BakaMH.statuses.map(row => row[1])],
@@ -167,10 +167,10 @@ class BakaMH extends ComicSource {
         const add = (k, v) => params.push(encodeURIComponent(k) + "=" + encodeURIComponent(v))
         add("s", String(keyword || "").trim())
         add("post_type", "wp-manga")
-        for (const v of BakaMH.values(BakaMH.genres, f["分类"])) add("genre[]", v)
-        add("op", f["分类条件"] === "and" ? "1" : "")
+        for (const v of BakaMH.values(BakaMH.genres, f["分类"]).slice(0, 1)) add("genre[]", v)
+        add("op", "")
         add("author", String(f["作者"] || "").trim())
-        for (const v of BakaMH.values(BakaMH.statuses, f["状态"])) add("status[]", v)
+        for (const v of BakaMH.values(BakaMH.statuses, f["状态"]).slice(0, 1)) add("status[]", v)
         const tags = String(f["标签（逗号分隔，最多 10 个）"] || f["标签"] || "")
             .split(/[,，]/).map(s => s.trim()).filter(Boolean)
         if (tags.length > 10) throw "最多可选 10 个标签"

@@ -65,7 +65,7 @@ class JM extends ComicSource {
     // unique id of the source
     key = "jm"
 
-    version = "1.4.8"
+    version = "1.4.9"
 
     minAppVersion = "1.5.0"
 
@@ -691,10 +691,6 @@ class JM extends ComicSource {
                     type: "select",
                     options: [
                         "mr-最新",
-                        "mv-總排行",
-                        "mv_m-月排行",
-                        "mv_w-周排行",
-                        "mv_t-日排行",
                         "mp-最多圖片",
                         "tf-最多喜歡",
                     ],
@@ -715,11 +711,14 @@ class JM extends ComicSource {
                         "禁漫漢化組-禁漫漢化組",
                     ],
                 },
+                { label: "榜单", type: "select", options: ["-不启用", "mv_t-日榜", "mv_w-周榜", "mv_m-月榜", "mv-总榜"] },
             ],
-            load: async (page, options) => {
+            load: async (page, options, filters) => {
+                const rank = filters?.["榜单"] || options?.[2]
+                if (["mv_t","mv_w","mv_m","mv"].includes(rank)) return this.categoryComics.load("排行", "0", [rank], page)
                 options = options || []
-                let sort = options[0] || "mr"
-                let cate = options[1] || "0"
+                let sort = filters?.["排序"] || options[0] || "mr"
+                let cate = filters?.["分类"] || options[1] || "0"
                 let res = await this.get(
                     `${this.baseUrl}/categories/filter?o=${sort}&c=${encodeURIComponent(cate)}&page=${page}`
                 )
@@ -979,10 +978,10 @@ class JM extends ComicSource {
                 // For a single option, use `-` to separate the value and text, left for value, right for text
                 options: [
                     "mr-最新",
-                    "mv-總排行",
-                    "mv_m-月排行",
-                    "mv_w-周排行",
-                    "mv_t-日排行",
+                    "mv-总人气",
+                    "mv_m-月人气",
+                    "mv_w-周人气",
+                    "mv_t-日人气",
                     "mp-最多圖片",
                     "tf-最多喜歡",
                 ],

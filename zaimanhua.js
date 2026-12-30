@@ -17,7 +17,7 @@ class Zaimanhua extends ComicSource {
 
   name = "再漫画";
   key = "zaimanhua";
-  version = "1.0.7";
+  version = "1.0.8";
   minAppVersion = "1.0.0";
   url =
     "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/zaimanhua.js";
@@ -503,8 +503,11 @@ class Zaimanhua extends ComicSource {
           type: "select",
           options: Zaimanhua.toOptions(Zaimanhua.FIRST_LETTERS),
         },
+          { label: "榜单", type: "select", options: ["-不启用", "11-周人气榜", "12-周点击榜", "21-月人气榜", "22-月点击榜", "31-总人气榜", "32-总点击榜"] },
       ],
-      load: async (page, options) => {
+      load: async (page, options, filters) => {
+          const rank = filters?.["榜单"] || options?.[6]
+          if (/^[123][12]$/.test(rank)) return this.categoryComics.load("排行", rank[0], [rank[1]], page)
         options = options || [];
         const firstLetter = Zaimanhua.firstLetterValue(options[5]);
         const params = {

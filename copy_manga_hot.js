@@ -62,7 +62,7 @@ class CopyManga extends ComicSource {
 
     key = "copy_manga_hot"
 
-    version = "1.6.4"
+    version = "1.6.5"
 
     minAppVersion = "1.6.0"
 
@@ -552,8 +552,14 @@ class CopyManga extends ComicSource {
                         "finish-已完结",
                     ],
                 },
+                { label: "榜单", type: "select", options: ["-不启用", "male_day-男频日榜", "male_week-男频周榜", "male_month-男频月榜", "male_total-男频总榜", "female_day-女频日榜", "female_week-女频周榜", "female_month-女频月榜", "female_total-女频总榜"] },
             ],
             load: async (page, options, filters) => {
+                const rank = filters?.["榜单"] || options?.[3]
+                if (rank && /^(all|male|female)_(day|week|month|total)$/.test(rank)) {
+                    const [who, duration] = rank.split("_")
+                    return this.categoryComics.load("排行", "ranking", [who === "all" ? "" : who, duration], page)
+                }
                 filters = filters || {}
                 options = options || []
                 let orderingRaw = filters["排序"] ?? options[0] ?? "*datetime_updated"

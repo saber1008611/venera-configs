@@ -72,7 +72,7 @@ class WNACG extends ComicSource {
 
     name = "紳士漫畫"
     key = "wnacg"
-    version = "1.1.7"
+    version = "1.1.8"
     minAppVersion = "1.6.0"
     url = "https://www.wnacg.site"
 
@@ -101,20 +101,21 @@ class WNACG extends ComicSource {
         ["37", "AI图集"],
     ]
 
-    static rankingTypes = [
-        ["day", "今日排行"],
-        ["week", "本周排行"],
-        ["month", "本月排行"],
-        ["year", "今年排行"],
-    ]
-
-    // 排序（值 → 名称），空值就是站点默认的「最近更新」
+    // Keep the parent in each label: flat chips cannot convey indentation.
+    static categoryChoices = (() => {
+        let parent = ""
+        return WNACG.categories.map(([id, name]) => {
+            if (!name.includes("└")) {
+                parent = name === "杂志&短篇" ? "杂志" : name === "3D&漫画" ? "3D" : name
+                return [id, name]
+            }
+            const lang = name.split("└")[1].trim().replace("English", "英语")
+            return [id, parent + "·" + lang]
+        })
+    })()
     static rankingOptions = [
-        ["", "最新更新"],
-        ["day", "今日排行"],
-        ["week", "本周排行"],
-        ["month", "本月排行"],
-        ["year", "今年排行"],
+        ["", "最近更新"], ["day", "日榜"], ["week", "周榜"],
+        ["month", "月榜"], ["year", "年榜"],
     ]
 
     get base() {
@@ -253,21 +254,6 @@ class WNACG extends ComicSource {
         finally { if (this._listRequests.get(key) === request) this._listRequests.delete(key) }
     }
 
-    listUrl(param, page) {
-        if (param && param.indexOf("rank_") === 0) {
-            let type = param.slice(5)
-            return this.base + "/albums-favorite_ranking-page-" + page + "-type-" + type + ".html"
-        }
-        let cate = ""
-        if (param && param.indexOf("cate_") === 0) cate = param.slice(5)
-        let catePart = cate ? "-cate-" + cate : ""
-        return this.base + "/albums-index-page-" + page + catePart + ".html"
-    }
-
-    async loadList(param, page) {
-        return this.loadListPage("list", this.listUrl(param, page), page)
-    }
-
     // 发现页的筛选：排序与分类可以同时生效
     listUrlFor(ranking, cate, page) {
         let catePart = cate ? "-cate-" + cate : ""
@@ -288,28 +274,19 @@ class WNACG extends ComicSource {
             type: "multiPageComicList",
             optionList: [
                 {
-                    label: "排序",
-                    type: "select",
-                    options: WNACG.rankingOptions.map(r => r[0] + "-" + r[1]),
+                    label: "榜单", type: "select",
+                    options: WNACG.rankingOptions.map(r => r.join("-")),
                 },
                 {
                     label: "分类",
                     type: "select",
-                    options: WNACG.categories.map(c => c[0] + "-" + c[1]),
+                    options: WNACG.categoryChoices.map(c => c.join("-")),
                 },
             ],
-            load: async (page, options) => {
-                let ranking = (options && options[0]) || ""
-                let cate = (options && options[1]) || ""
-                try {
-                    return await this.loadFilteredList(ranking, cate, page)
-                } catch (e) {
-                    // 排序与分类组合的 URL 站点偶尔不认，退回单条件
-                    if (ranking && cate) {
-                        return await this.loadFilteredList(ranking, "", page)
-                    }
-                    throw e
-                }
+            load: async (page, options, filters) => {
+                const rank = filters?.["榜单"] ?? options?.[0] ?? ""
+                const cate = filters?.["分类"] ?? options?.[1] ?? ""
+                return this.loadFilteredList(rank, cate, page)
             },
         },
     ]
@@ -322,15 +299,15 @@ class WNACG extends ComicSource {
                 name: "分类",
                 type: "fixed",
                 itemType: "category",
-                categories: WNACG.categories.map(c => c[1]),
+                categories: WNACG.categoryChoices.map(c => c[1]),
                 categoryParams: WNACG.categories.map(c => "cate_" + c[0]),
             },
             {
                 name: "排行",
                 type: "fixed",
                 itemType: "category",
-                categories: WNACG.rankingTypes.map(r => r[1]),
-                categoryParams: WNACG.rankingTypes.map(r => "rank_" + r[0]),
+                categories: WNACG.rankingOptions.map(r => r[1]),
+                categoryParams: WNACG.rankingOptions.map(r => "rank_" + r[0]),
             },
         ],
         enableRankingPage: false,
@@ -338,13 +315,25 @@ class WNACG extends ComicSource {
 
     categoryComics = {
         load: async (category, param, options, page) => {
-            try {
-                return await this.loadList(param, page)
-            } catch (e) {
-                return { comics: [], maxPage: page }
+            const key = String(param || "")
+            if (key.startsWith("rank_")) {
+                return this.loadFilteredList(key.slice(5), options?.[0] || "", page)
             }
+            const cate = key.startsWith("cate_") ? key.slice(5) : ""
+            return this.loadFilteredList(options?.[0] || "", cate, page)
         },
-        optionList: [],
+        optionList: [
+            {
+                label: "排序",
+                options: WNACG.rankingOptions.map(r => r.join("-")),
+                showWhen: WNACG.categoryChoices.map(c => c[1]),
+            },
+            {
+                label: "分类",
+                options: WNACG.categoryChoices.map(c => c.join("-")),
+                showWhen: WNACG.rankingOptions.map(r => r[1]),
+            },
+        ],
     }
 
     // ============ 搜索 ============

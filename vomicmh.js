@@ -29,7 +29,7 @@ class VomicPlus extends ComicSource {
 
     name = "vomic漫+"
     key = "vomicmh"
-    version = "1.1.5"
+    version = "1.1.6"
     minAppVersion = "1.6.0"
     url = "https://vomicmh.com"
 
@@ -156,20 +156,20 @@ class VomicPlus extends ComicSource {
         options = options || []
         let params = {}
         // 分类：默认 "0"（全部）
-        let category = filters["分类"] !== undefined ? filters["分类"] : options[2]
+        let category = filters["分类"] !== undefined ? filters["分类"] : options[1]
         if (category && category !== "0") {
             params["cat_id"] = category
         }
         // 排序：默认 process_at（最新）
-        let sort = filters["排序"] !== undefined ? filters["排序"] : options[1]
+        let sort = filters["排序"] !== undefined ? filters["排序"] : options[0]
         params["sort"] = sort || "process_at"
         // 状态：默认空（全部）
-        let status = filters["状态"] !== undefined ? filters["状态"] : options[3]
+        let status = filters["状态"] !== undefined ? filters["状态"] : options[2]
         if (status) {
             params["process"] = status
         }
         // 来源：默认 "全部"
-        let creativity = filters["来源"] !== undefined ? filters["来源"] : options[4]
+        let creativity = filters["来源"] !== undefined ? filters["来源"] : options[3]
         params["creativity"] = creativity || "全部"
         return params
     }
@@ -179,7 +179,7 @@ class VomicPlus extends ComicSource {
             title: "vomic漫+",
             type: "multiPageComicList",
             optionList: [
-                { label: "有搜索关键字时，下面的筛选项会被忽略", type: "header" },
+
                 {
                     label: "排序",
                     type: "select",
@@ -237,7 +237,7 @@ class VomicPlus extends ComicSource {
 
     categoryComics = {
         load: async (category, param, options, page) => {
-            let params = this.filterParams({ "排序": options[0], "状态": options[1] }, options)
+            let params = this.filterParams({ "排序": options[0], "状态": options[1] }, [])
             if (param) {
                 params["cat_id"] = String(param)
             }

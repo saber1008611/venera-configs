@@ -141,7 +141,7 @@ class MyNows extends ComicSource {
 
     name = "cola漫画";
     key = "mynos";
-    version = "1.0.9";
+    version = "1.0.10";
     minAppVersion = "1.6.0";
     url = "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/mynos.js";
 
@@ -808,8 +808,16 @@ class MyNows extends ComicSource {
                 type: "select",
                 default: g.fallback,
                 options: g.options.slice(),
-            })),
+            })).concat([{
+                label: "榜单", type: "select",
+                options: ["-不启用", ...MYNOS_RANK_GROUPS.flatMap(([label, rows]) =>
+                    rows.map(([id, name]) => id + "-" + label + "·" + name))],
+            }]),
             load: async (page, options, filters) => {
+                const rank = filters?.["榜单"] || options?.[5]
+                if (rank && MYNOS_RANK_GROUPS.some(g => g[1].some(r => r[0] === rank))) {
+                    return this.categoryComics.load("排行榜", "rank:" + rank, [], page)
+                }
                 // filters 由 VeneraX 按 label 传入；options 是同顺序的选中 key。
                 // 两种入参都接受，且每一项都按该组合法 key 白名单归一化。
                 const picked = MyNows.resolveFilters(MYNOS_FILTER_GROUPS, options, filters);

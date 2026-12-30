@@ -31,7 +31,7 @@ class Picacomic extends ComicSource {
 
     key = "picacomic"
 
-    version = "1.3.2"
+    version = "1.3.3"
 
     minAppVersion = "1.6.0"
 
@@ -68,32 +68,29 @@ class Picacomic extends ComicSource {
     // 与 Mihon 扩展里 encrypt() 的 hmac 键逐字节一致（里面有反斜杠、引号、反引号）
     static signKey = "~d}$Q7$eIni=V)9\\RK/P.RM4;9[7|@/CA}b~OW!3?EV`:<>M7pddUBL5n|0/*Cn"
 
-    /// 排序：新到旧 / 旧到新 / 最多爱心 / 最多绅士指名
+    /// 排序：新到旧 / 旧到新 / 最多爱心 / 最多浏览
     static sortOptions = [
         ["dd", "新到旧"],
         ["da", "旧到新"],
         ["ld", "最多爱心"],
-        ["vd", "最多绅士指名"],
+        ["vd", "最多浏览"],
     ]
 
     /// 榜单（comics/leaderboard 的 tt 参数）
     static rankOptions = [
-        ["H24", "过去24小时最热门"],
-        ["D7", "过去7天最热门"],
-        ["D30", "过去30天最热门"],
+        ["H24", "日榜"],
+        ["D7", "周榜"],
+        ["D30", "月榜"],
     ]
 
-    /// 分类（与 Mihon 的 CategoryFilter 一致，去掉「全部」）
-    static categories = [
-        "大家都在看", "牛牛不哭", "那年今天", "官方都在看",
-        "嗶咔漢化", "全彩", "長篇", "同人", "短篇", "圓神領域",
-        "碧藍幻想", "CG雜圖", "純愛", "百合花園", "後宮閃光", "單行本", "姐姐系",
-        "妹妹系", "SM", "人妻", "NTR", "強暴",
-        "艦隊收藏", "Love Live", "SAO 刀劍神域", "Fate",
-        "東方", "禁書目錄", "Cosplay",
-        "英語 ENG", "生肉", "性轉換", "足の恋", "非人類",
-        "耽美花園", "偽娘哲學", "扶他樂園", "重口地帶", "歐美", "WEBTOON",
-    ]
+    // 仅收录官方 /categories 返回的漫画频道，不包含网页入口。
+    static categories = ["大家都在看", "那年今天", "嗶咔漢化", "全彩", "長篇", "同人", "短篇", "圓神領域", "碧藍幻想", "CG雜圖", "英語 ENG", "生肉", "純愛", "百合花園", "耽美花園", "偽娘哲學", "後宮閃光", "扶他樂園", "單行本", "姐姐系", "妹妹系", "SM", "性轉換", "足の恋", "人妻", "NTR", "強暴", "非人類", "艦隊收藏", "Love Live", "SAO 刀劍神域", "Fate", "東方", "WEBTOON", "禁書目錄", "歐美", "Cosplay", "重口地帶"]
+    static topics = Picacomic.categories.filter(c => !["大家都在看", "那年今天"].includes(c))
+    static searchCategories(raw) {
+        let values
+        try { values = Array.isArray(raw) ? raw : JSON.parse(raw || "[]") } catch (_) { return [] }
+        return Array.isArray(values) ? [...new Set(values.filter(k => Picacomic.topics.includes(k)))] : []
+    }
 
     validAccount(account) {
         return Array.isArray(account) && account.length === 2 &&
@@ -631,6 +628,10 @@ class Picacomic extends ComicSource {
                     type: "checkbox",
                     default: false,
                 },
+                {label:"标签", type:"text", default:""},
+                {label:"作者", type:"text", default:""},
+                {label:"汉化组", type:"text", default:""},
+                {label:"上传者 ID", type:"text", default:""},
             ],
             load: async (page, options, filters) => {
                 filters = filters || {}
@@ -639,7 +640,8 @@ class Picacomic extends ComicSource {
                 let category = filters["类型"] ?? options[1] ?? ""
                 let rank = filters["榜单"] ?? options[2] ?? ""
                 let onlyFavourite = (filters["只看收藏"] ?? options[3]) === "true"
-                if (onlyFavourite) {
+                if (onlyFavourite && !rank) {
+                    sort = sort === "da" ? "da" : "dd"
                     let data = await this.request(`/users/favourite?page=${page}&s=${sort}`)
                     return Picacomic.parsePagedList(data)
                 }
@@ -651,7 +653,11 @@ class Picacomic extends ComicSource {
                 if (category && category !== "全部") {
                     path += `&c=${encodeURIComponent(category)}`
                 }
-                let data = await this.request(path)
+                for (const [i, label, key] of [[4,"标签","t"],[5,"作者","a"],[6,"汉化组","ct"],[7,"上传者 ID","ca"]]) {
+                    const v = String(filters[label] ?? options[i] ?? "").trim()
+                    if (v) path += "&" + key + "=" + encodeURIComponent(v)
+                }
+                const data = await this.request(path)
                 return Picacomic.parsePagedList(data)
             },
         },
@@ -694,6 +700,7 @@ class Picacomic extends ComicSource {
         },
         optionList: [
             {
+                notShowWhen: Picacomic.rankOptions.map(e => e[1]),
                 label: "排序",
                 type: "select",
                 options: Picacomic.sortOptions.map(e => `${e[0]}-${e[1]}`),
@@ -702,14 +709,15 @@ class Picacomic extends ComicSource {
     }
 
     search = {
-        load: async (keyword, options, page) => {
+        load: async (keyword, options, page, filters = {}) => {
             options = options || []
-            let sort = options[0] ?? "dd"
+            const sort = filters?.["排序"] ?? options[0] ?? "dd"
+            const categories = Picacomic.searchCategories(filters?.["类型"] ?? options[1])
             let path = `/comics/advanced-search?page=${page}`
             let data = await this.request(
                 path,
                 "POST",
-                JSON.stringify({ keyword: keyword, sort: sort })
+                JSON.stringify({ keyword, sort, ...(categories.length ? {categories} : {}) })
             )
             return Picacomic.parsePagedList(data)
         },
@@ -719,6 +727,8 @@ class Picacomic extends ComicSource {
                 type: "select",
                 options: Picacomic.sortOptions.map(e => `${e[0]}-${e[1]}`),
             },
+            {label:"类型", type:"multi-select", default:[],
+                options:Picacomic.topics.map(c => c + "-" + c)},
         ],
     }
 

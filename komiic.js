@@ -24,7 +24,7 @@ class Komiic extends ComicSource {
 
     name = "Komiic"
     key = "komiic"
-    version = "1.0.2"
+    version = "1.0.3"
     minAppVersion = "1.6.0"
     url = "https://komiic.cc"
 
@@ -205,13 +205,13 @@ class Komiic extends ComicSource {
     readFilters(filters, options) {
         filters = filters || {}
         options = options || []
-        let orderBy = filters["排序"] || options[1] || Komiic.orderOptions[0][0]
-        let status = filters["狀態"] !== undefined ? filters["狀態"] : options[3]
-        let sexy = filters["色氣程度"] !== undefined ? filters["色氣程度"] : options[4]
+        let orderBy = filters["排序"] || options[0] || Komiic.orderOptions[0][0]
+        let status = filters["狀態"] !== undefined ? filters["狀態"] : options[2]
+        let sexy = filters["色氣程度"] !== undefined ? filters["色氣程度"] : options[3]
         let categoryIds = []
         let rawCategory = filters["類型（可多選，是「同時包含」）"] ?? filters["類型"]
-        if (rawCategory === undefined && options.length > 2) {
-            rawCategory = options[2]
+        if (rawCategory === undefined && options.length > 1) {
+            rawCategory = options[1]
         }
         if (rawCategory !== undefined && rawCategory !== null && rawCategory !== "") {
             try {
@@ -236,7 +236,7 @@ class Komiic extends ComicSource {
             title: "Komiic",
             type: "multiPageComicList",
             optionList: [
-                { label: "篩選條件（只在沒有關鍵字時生效）", type: "header" },
+
                 {
                     label: "排序",
                     type: "select",
@@ -264,6 +264,9 @@ class Komiic extends ComicSource {
             ],
             load: async (page, options, filters) => {
                 let values = this.readFilters(filters, options)
+                if (values.orderBy === "FAVORITE_COUNT" && !values.categoryIds.length) {
+                    throw "喜爱数排序需要先选择至少一种类型"
+                }
                 return await this.listingQuery(
                     page,
                     values.orderBy,
@@ -291,7 +294,7 @@ class Komiic extends ComicSource {
 
     categoryComics = {
         load: async (category, param, options, page) => {
-            let values = this.readFilters({ "排序": options[0], "狀態": options[1] }, options)
+            let values = this.readFilters({ "排序": options[0], "狀態": options[1] }, [])
             let categoryId = param ? String(param) : null
             return await this.listingQuery(
                 page,

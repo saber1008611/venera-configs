@@ -28,7 +28,7 @@ class Lizimh extends ComicSource {
     constructor() { super(); this.installRepair(); }
     name = "栗子漫画";
     key = "lizimh";
-    version = "1.2.8";
+    version = "1.2.9";
     minAppVersion = "1.2.2";
     url = "https://raw.githubusercontent.com/handahao666-boop/venera_comic_source/main/lizimh.js";
 
@@ -94,6 +94,7 @@ class Lizimh extends ComicSource {
             { label: "题材", type: "select", options: ["-全部"].concat((tags || []).map((t) => t + "-" + t)) },
             { label: "地区", type: "select", options: ["-全部"].concat((classes || []).map((c) => c[1] + "-" + c[0])) },
             { label: "状态", type: "select", options: ["-全部", "1-完结", "2-连载"] },
+            { label: "榜单", type: "select", options: ["-不启用", "rank-热门排行"] },
         ];
     }
 
@@ -212,6 +213,9 @@ class Lizimh extends ComicSource {
             load: async (page, options, filters) => {
                 options = options || [];
                 filters = filters || {};
+                if ((filters["榜单"] || options[4]) === "rank") {
+                    return this.categoryComics.load("热门排行", "rank", [], page)
+                }
                 return await this.loadCategoryList({
                     page: Number(page) || 1,
                     sort: filters["排序"] ?? options[0] ?? "1",

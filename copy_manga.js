@@ -59,7 +59,7 @@ class CopyManga extends ComicSource {
 
     name = "拷贝漫画"
     key = "copy_manga"
-    version = "1.7.13"
+    version = "1.7.14"
     minAppVersion = "1.6.0"
     url = "https://raw.githubusercontent.com/handahao666-boop/venera_comic_source/main/copy_manga.js"
     // v1.7.2 基于用户提供的 v1.6.6，仅调整发布版本和更新地址。响应回放、真网读取样本与桌面导入通过，覆盖范围及未验证项见仓库 docs 发布记录。
@@ -371,8 +371,14 @@ class CopyManga extends ComicSource {
                         "finish-已完结",
                     ],
                 },
+                { label: "榜单", type: "select", options: ["-不启用", "all_day-日榜", "all_week-周榜", "all_month-月榜", "all_total-总榜", "male_day-男频日榜", "male_week-男频周榜", "male_month-男频月榜", "male_total-男频总榜", "female_day-女频日榜", "female_week-女频周榜", "female_month-女频月榜", "female_total-女频总榜"] },
             ],
             load: async (page, options, filters) => {
+                const rank = filters?.["榜单"] || options?.[3]
+                if (rank && /^(all|male|female)_(day|week|month|total)$/.test(rank)) {
+                    const [who, duration] = rank.split("_")
+                    return this.categoryComics.load("排行", "ranking", [who === "all" ? "" : who, duration], page)
+                }
                 filters = filters || {};
                 options = options || [];
                 let orderingRaw = filters["排序"] ?? options[0] ?? "*datetime_updated";

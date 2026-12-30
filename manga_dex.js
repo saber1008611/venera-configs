@@ -27,7 +27,7 @@ class MangaDex extends ComicSource {
     // unique id of the source
     key = "manga_dex"
 
-    version = "1.2.2"
+    version = "1.2.3"
 
     minAppVersion = "1.6.0"
 
@@ -797,7 +797,6 @@ class MangaDex extends ComicSource {
                 type: "select",
                 options: [
                     "relevance-Relevance",
-                    "any-Any",
                     "popular-Popular (follows)",
                     "rating-Rating",
                     "updated-Recently updated",

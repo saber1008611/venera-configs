@@ -60,7 +60,7 @@ class ZeroByW33 extends ComicSource {
 
     name = "zero搬运网"
     key = "zerobyw33"
-    version = "1.2.5"
+    version = "1.2.6"
     minAppVersion = "1.6.0"
     url = "https://cdn.jsdelivr.net/gh/meaninglesslyy/venera-configs@main/zerobyw33.js"
 
@@ -486,7 +486,7 @@ class ZeroByW33 extends ComicSource {
             let shuxing = param.replace("lang_", "")
             if (shuxing !== "all") url += "&shuxing=" + encodeURIComponent(shuxing)
         } else if (param.startsWith("sort_")) {
-            if (param === "sort_addtime") url += "&order=addtime&dir=asc"
+            if (param === "sort_addtime") url += "&order=addtime&dir=desc"
             else if (param === "sort_views") url += "&order=views&dir=desc"
             else if (param === "sort_favores") url += "&order=favores&dir=desc"
         }
@@ -502,11 +502,11 @@ class ZeroByW33 extends ComicSource {
             title: "zero搬运网",
             type: "multiPageComicList",
             optionList: [
-                { label: "文本搜索时下面的筛选会被忽略", type: "header" },
+
                 {
                     label: "排序",
                     type: "sort",
-                    options: ["最新上架", "人气", "收藏"],
+                    options: ["上架时间", "人气", "收藏"],
                     default: 0,
                     defaultAsc: false,
                 },
@@ -538,11 +538,11 @@ class ZeroByW33 extends ComicSource {
                 filters = filters || {}
                 options = options || []
                 // 键名取筛选条件；没有筛选项时回退到位置参数。
-                let rawSort = filters["排序"] ?? options[1] ?? "0:desc"
+                let rawSort = filters["排序"] ?? options[0] ?? "0:desc"
                 let sort = String(rawSort).includes(":") ? String(rawSort) : String(rawSort) + ":desc"
-                let cate = filters["分类"] ?? options[2] ?? ""
-                let jindu = filters["进度"] ?? options[3] ?? ""
-                let shuxing = filters["性质"] ?? options[4] ?? ""
+                let cate = filters["分类"] ?? options[1] ?? ""
+                let jindu = filters["进度"] ?? options[2] ?? ""
+                let shuxing = filters["性质"] ?? options[3] ?? ""
                 // 排序值形如 "1:desc"（下标:方向）。
                 let sortParts = String(sort).split(":")
                 let sortIndex = parseInt(sortParts[0], 10)
