@@ -28,8 +28,8 @@
     "fileName": "dm5.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/dm5.js",
     "key": "dm5",
-    "version": "7.0.3",
-    "description": "无代理直连实测可用（2026-12-16）"
+    "version": "7.1.1",
+    "description": "无代理直连实测可用（2026-12-16）；7.1.1：官方已下架的漫画与旧章节明确提示不再提供在线阅读；保留7.1.0的发现页与分类页排序、题材、地区、受众、状态、付费、首字母筛选，分类固定条件自动隐藏，每页200条并按实际总数分页"
   },
   {
     "name": "咚漫",

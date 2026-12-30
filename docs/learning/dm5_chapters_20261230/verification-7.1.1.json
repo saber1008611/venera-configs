@@ -1,0 +1,79 @@
+{
+  "started": "2026-12-30T08:39:18.939Z",
+  "sourcePath": "G:\\code\\venera\\venera-configs\\verified\\dm5.js",
+  "sourceVersion": "7.1.1",
+  "sourceSha256": "94be753b694998dcdc7bdf4d0b3c55258e43d1e6c2a04422f2572beb1d147520",
+  "requests": [
+    {
+      "url": "https://m.dm5.com/manhua-haizeiwang-onepiece",
+      "status": 200,
+      "bytes": 32748
+    },
+    {
+      "url": "https://m.dm5.com/manhua-yiquanchaoren",
+      "status": 200,
+      "bytes": 31173
+    },
+    {
+      "url": "https://m.dm5.com/m1874082/",
+      "status": 200,
+      "bytes": 8844
+    },
+    {
+      "url": "https://m.dm5.com/m1873338/",
+      "status": 200,
+      "bytes": 8883
+    },
+    {
+      "url": "https://m.dm5.com/manhua-banben-days",
+      "status": 200,
+      "bytes": 49587
+    }
+  ],
+  "checks": [
+    {
+      "name": "source version is 7.1.1",
+      "ok": true,
+      "detail": "7.1.1"
+    },
+    {
+      "name": "海贼王 reports official withdrawal",
+      "ok": true,
+      "detail": "动漫屋已不再提供《海贼王》的在线阅读（官方下架）"
+    },
+    {
+      "name": "一拳超人 reports official withdrawal",
+      "ok": true,
+      "detail": "动漫屋已不再提供《一拳超人》的在线阅读（官方下架）"
+    },
+    {
+      "name": "海贼王最后一章 chapter reports official withdrawal",
+      "ok": true,
+      "detail": "动漫屋已不再提供该章节的在线阅读（官方下架）"
+    },
+    {
+      "name": "一拳超人最后一卷 chapter reports official withdrawal",
+      "ok": true,
+      "detail": "动漫屋已不再提供该章节的在线阅读（官方下架）"
+    },
+    {
+      "name": "available control still loads details",
+      "ok": true,
+      "detail": "坂本 DAYS"
+    },
+    {
+      "name": "warning detector rejects normal mobile HTML",
+      "ok": true
+    },
+    {
+      "name": "warning detector accepts desktop withdrawn HTML",
+      "ok": true
+    },
+    {
+      "name": "warning detector accepts mobile commented withdrawn HTML",
+      "ok": true
+    }
+  ],
+  "failures": [],
+  "finished": "2026-12-30T08:39:20.304Z"
+}

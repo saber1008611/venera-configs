@@ -1,0 +1,2788 @@
+{
+  "started": "2026-12-30T08:39:31.401Z",
+  "sourcePath": "G:\\code\\venera\\venera-configs\\verified\\dm5.js",
+  "sourceSha256": "94be753b694998dcdc7bdf4d0b3c55258e43d1e6c2a04422f2572beb1d147520",
+  "version": "7.1.1",
+  "checks": [
+    {
+      "name": "source version 7.1.1",
+      "ok": true,
+      "detail": "7.1.1"
+    },
+    {
+      "name": "7 filter groups in fixed order",
+      "ok": true,
+      "detail": [
+        "排序",
+        "题材",
+        "地区",
+        "受众",
+        "状态",
+        "付费",
+        "首字母"
+      ]
+    },
+    {
+      "name": "explore is multiPageComicList",
+      "ok": true
+    },
+    {
+      "name": "explore exposes 7 select groups",
+      "ok": true
+    },
+    {
+      "name": "category exposes 7 string option groups",
+      "ok": true
+    },
+    {
+      "name": "option keys/default round-trip: 排序",
+      "ok": true,
+      "detail": {
+        "count": 3,
+        "fallback": "10",
+        "first": "10"
+      }
+    },
+    {
+      "name": "option keys/default round-trip: 题材",
+      "ok": true,
+      "detail": {
+        "count": 19,
+        "fallback": "0",
+        "first": "0"
+      }
+    },
+    {
+      "name": "option keys/default round-trip: 地区",
+      "ok": true,
+      "detail": {
+        "count": 5,
+        "fallback": "0",
+        "first": "0"
+      }
+    },
+    {
+      "name": "option keys/default round-trip: 受众",
+      "ok": true,
+      "detail": {
+        "count": 4,
+        "fallback": "0",
+        "first": "0"
+      }
+    },
+    {
+      "name": "option keys/default round-trip: 状态",
+      "ok": true,
+      "detail": {
+        "count": 3,
+        "fallback": "0",
+        "first": "0"
+      }
+    },
+    {
+      "name": "option keys/default round-trip: 付费",
+      "ok": true,
+      "detail": {
+        "count": 4,
+        "fallback": "all",
+        "first": "all"
+      }
+    },
+    {
+      "name": "option keys/default round-trip: 首字母",
+      "ok": true,
+      "detail": {
+        "count": 37,
+        "fallback": "all",
+        "first": "all"
+      }
+    },
+    {
+      "name": "all official filter choices present",
+      "ok": true,
+      "detail": [
+        3,
+        19,
+        5,
+        4,
+        3,
+        4,
+        37
+      ]
+    },
+    {
+      "name": "showWhen 全部 / 排序",
+      "ok": true,
+      "detail": {
+        "param": ""
+      }
+    },
+    {
+      "name": "showWhen 全部 / 题材",
+      "ok": true,
+      "detail": {
+        "param": ""
+      }
+    },
+    {
+      "name": "showWhen 全部 / 地区",
+      "ok": true,
+      "detail": {
+        "param": ""
+      }
+    },
+    {
+      "name": "showWhen 全部 / 受众",
+      "ok": true,
+      "detail": {
+        "param": ""
+      }
+    },
+    {
+      "name": "showWhen 全部 / 状态",
+      "ok": true,
+      "detail": {
+        "param": ""
+      }
+    },
+    {
+      "name": "showWhen 全部 / 付费",
+      "ok": true,
+      "detail": {
+        "param": ""
+      }
+    },
+    {
+      "name": "showWhen 全部 / 首字母",
+      "ok": true,
+      "detail": {
+        "param": ""
+      }
+    },
+    {
+      "name": "showWhen 热血 / 排序",
+      "ok": true,
+      "detail": {
+        "param": "tag31"
+      }
+    },
+    {
+      "name": "showWhen 热血 / 题材",
+      "ok": true,
+      "detail": {
+        "param": "tag31"
+      }
+    },
+    {
+      "name": "showWhen 热血 / 地区",
+      "ok": true,
+      "detail": {
+        "param": "tag31"
+      }
+    },
+    {
+      "name": "showWhen 热血 / 受众",
+      "ok": true,
+      "detail": {
+        "param": "tag31"
+      }
+    },
+    {
+      "name": "showWhen 热血 / 状态",
+      "ok": true,
+      "detail": {
+        "param": "tag31"
+      }
+    },
+    {
+      "name": "showWhen 热血 / 付费",
+      "ok": true,
+      "detail": {
+        "param": "tag31"
+      }
+    },
+    {
+      "name": "showWhen 热血 / 首字母",
+      "ok": true,
+      "detail": {
+        "param": "tag31"
+      }
+    },
+    {
+      "name": "showWhen 恋爱 / 排序",
+      "ok": true,
+      "detail": {
+        "param": "tag26"
+      }
+    },
+    {
+      "name": "showWhen 恋爱 / 题材",
+      "ok": true,
+      "detail": {
+        "param": "tag26"
+      }
+    },
+    {
+      "name": "showWhen 恋爱 / 地区",
+      "ok": true,
+      "detail": {
+        "param": "tag26"
+      }
+    },
+    {
+      "name": "showWhen 恋爱 / 受众",
+      "ok": true,
+      "detail": {
+        "param": "tag26"
+      }
+    },
+    {
+      "name": "showWhen 恋爱 / 状态",
+      "ok": true,
+      "detail": {
+        "param": "tag26"
+      }
+    },
+    {
+      "name": "showWhen 恋爱 / 付费",
+      "ok": true,
+      "detail": {
+        "param": "tag26"
+      }
+    },
+    {
+      "name": "showWhen 恋爱 / 首字母",
+      "ok": true,
+      "detail": {
+        "param": "tag26"
+      }
+    },
+    {
+      "name": "showWhen 校园 / 排序",
+      "ok": true,
+      "detail": {
+        "param": "tag1"
+      }
+    },
+    {
+      "name": "showWhen 校园 / 题材",
+      "ok": true,
+      "detail": {
+        "param": "tag1"
+      }
+    },
+    {
+      "name": "showWhen 校园 / 地区",
+      "ok": true,
+      "detail": {
+        "param": "tag1"
+      }
+    },
+    {
+      "name": "showWhen 校园 / 受众",
+      "ok": true,
+      "detail": {
+        "param": "tag1"
+      }
+    },
+    {
+      "name": "showWhen 校园 / 状态",
+      "ok": true,
+      "detail": {
+        "param": "tag1"
+      }
+    },
+    {
+      "name": "showWhen 校园 / 付费",
+      "ok": true,
+      "detail": {
+        "param": "tag1"
+      }
+    },
+    {
+      "name": "showWhen 校园 / 首字母",
+      "ok": true,
+      "detail": {
+        "param": "tag1"
+      }
+    },
+    {
+      "name": "showWhen 冒险 / 排序",
+      "ok": true,
+      "detail": {
+        "param": "tag2"
+      }
+    },
+    {
+      "name": "showWhen 冒险 / 题材",
+      "ok": true,
+      "detail": {
+        "param": "tag2"
+      }
+    },
+    {
+      "name": "showWhen 冒险 / 地区",
+      "ok": true,
+      "detail": {
+        "param": "tag2"
+      }
+    },
+    {
+      "name": "showWhen 冒险 / 受众",
+      "ok": true,
+      "detail": {
+        "param": "tag2"
+      }
+    },
+    {
+      "name": "showWhen 冒险 / 状态",
+      "ok": true,
+      "detail": {
+        "param": "tag2"
+      }
+    },
+    {
+      "name": "showWhen 冒险 / 付费",
+      "ok": true,
+      "detail": {
+        "param": "tag2"
+      }
+    },
+    {
+      "name": "showWhen 冒险 / 首字母",
+      "ok": true,
+      "detail": {
+        "param": "tag2"
+      }
+    },
+    {
+      "name": "showWhen 后宫 / 排序",
+      "ok": true,
+      "detail": {
+        "param": "tag8"
+      }
+    },
+    {
+      "name": "showWhen 后宫 / 题材",
+      "ok": true,
+      "detail": {
+        "param": "tag8"
+      }
+    },
+    {
+      "name": "showWhen 后宫 / 地区",
+      "ok": true,
+      "detail": {
+        "param": "tag8"
+      }
+    },
+    {
+      "name": "showWhen 后宫 / 受众",
+      "ok": true,
+      "detail": {
+        "param": "tag8"
+      }
+    },
+    {
+      "name": "showWhen 后宫 / 状态",
+      "ok": true,
+      "detail": {
+        "param": "tag8"
+      }
+    },
+    {
+      "name": "showWhen 后宫 / 付费",
+      "ok": true,
+      "detail": {
+        "param": "tag8"
+      }
+    },
+    {
+      "name": "showWhen 后宫 / 首字母",
+      "ok": true,
+      "detail": {
+        "param": "tag8"
+      }
+    },
+    {
+      "name": "showWhen 科幻 / 排序",
+      "ok": true,
+      "detail": {
+        "param": "tag25"
+      }
+    },
+    {
+      "name": "showWhen 科幻 / 题材",
+      "ok": true,
+      "detail": {
+        "param": "tag25"
+      }
+    },
+    {
+      "name": "showWhen 科幻 / 地区",
+      "ok": true,
+      "detail": {
+        "param": "tag25"
+      }
+    },
+    {
+      "name": "showWhen 科幻 / 受众",
+      "ok": true,
+      "detail": {
+        "param": "tag25"
+      }
+    },
+    {
+      "name": "showWhen 科幻 / 状态",
+      "ok": true,
+      "detail": {
+        "param": "tag25"
+      }
+    },
+    {
+      "name": "showWhen 科幻 / 付费",
+      "ok": true,
+      "detail": {
+        "param": "tag25"
+      }
+    },
+    {
+      "name": "showWhen 科幻 / 首字母",
+      "ok": true,
+      "detail": {
+        "param": "tag25"
+      }
+    },
+    {
+      "name": "showWhen 战争 / 排序",
+      "ok": true,
+      "detail": {
+        "param": "tag12"
+      }
+    },
+    {
+      "name": "showWhen 战争 / 题材",
+      "ok": true,
+      "detail": {
+        "param": "tag12"
+      }
+    },
+    {
+      "name": "showWhen 战争 / 地区",
+      "ok": true,
+      "detail": {
+        "param": "tag12"
+      }
+    },
+    {
+      "name": "showWhen 战争 / 受众",
+      "ok": true,
+      "detail": {
+        "param": "tag12"
+      }
+    },
+    {
+      "name": "showWhen 战争 / 状态",
+      "ok": true,
+      "detail": {
+        "param": "tag12"
+      }
+    },
+    {
+      "name": "showWhen 战争 / 付费",
+      "ok": true,
+      "detail": {
+        "param": "tag12"
+      }
+    },
+    {
+      "name": "showWhen 战争 / 首字母",
+      "ok": true,
+      "detail": {
+        "param": "tag12"
+      }
+    },
+    {
+      "name": "showWhen 悬疑 / 排序",
+      "ok": true,
+      "detail": {
+        "param": "tag17"
+      }
+    },
+    {
+      "name": "showWhen 悬疑 / 题材",
+      "ok": true,
+      "detail": {
+        "param": "tag17"
+      }
+    },
+    {
+      "name": "showWhen 悬疑 / 地区",
+      "ok": true,
+      "detail": {
+        "param": "tag17"
+      }
+    },
+    {
+      "name": "showWhen 悬疑 / 受众",
+      "ok": true,
+      "detail": {
+        "param": "tag17"
+      }
+    },
+    {
+      "name": "showWhen 悬疑 / 状态",
+      "ok": true,
+      "detail": {
+        "param": "tag17"
+      }
+    },
+    {
+      "name": "showWhen 悬疑 / 付费",
+      "ok": true,
+      "detail": {
+        "param": "tag17"
+      }
+    },
+    {
+      "name": "showWhen 悬疑 / 首字母",
+      "ok": true,
+      "detail": {
+        "param": "tag17"
+      }
+    },
+    {
+      "name": "showWhen 推理 / 排序",
+      "ok": true,
+      "detail": {
+        "param": "tag33"
+      }
+    },
+    {
+      "name": "showWhen 推理 / 题材",
+      "ok": true,
+      "detail": {
+        "param": "tag33"
+      }
+    },
+    {
+      "name": "showWhen 推理 / 地区",
+      "ok": true,
+      "detail": {
+        "param": "tag33"
+      }
+    },
+    {
+      "name": "showWhen 推理 / 受众",
+      "ok": true,
+      "detail": {
+        "param": "tag33"
+      }
+    },
+    {
+      "name": "showWhen 推理 / 状态",
+      "ok": true,
+      "detail": {
+        "param": "tag33"
+      }
+    },
+    {
+      "name": "showWhen 推理 / 付费",
+      "ok": true,
+      "detail": {
+        "param": "tag33"
+      }
+    },
+    {
+      "name": "showWhen 推理 / 首字母",
+      "ok": true,
+      "detail": {
+        "param": "tag33"
+      }
+    },
+    {
+      "name": "showWhen 搞笑 / 排序",
+      "ok": true,
+      "detail": {
+        "param": "tag37"
+      }
+    },
+    {
+      "name": "showWhen 搞笑 / 题材",
+      "ok": true,
+      "detail": {
+        "param": "tag37"
+      }
+    },
+    {
+      "name": "showWhen 搞笑 / 地区",
+      "ok": true,
+      "detail": {
+        "param": "tag37"
+      }
+    },
+    {
+      "name": "showWhen 搞笑 / 受众",
+      "ok": true,
+      "detail": {
+        "param": "tag37"
+      }
+    },
+    {
+      "name": "showWhen 搞笑 / 状态",
+      "ok": true,
+      "detail": {
+        "param": "tag37"
+      }
+    },
+    {
+      "name": "showWhen 搞笑 / 付费",
+      "ok": true,
+      "detail": {
+        "param": "tag37"
+      }
+    },
+    {
+      "name": "showWhen 搞笑 / 首字母",
+      "ok": true,
+      "detail": {
+        "param": "tag37"
+      }
+    },
+    {
+      "name": "showWhen 奇幻 / 排序",
+      "ok": true,
+      "detail": {
+        "param": "tag14"
+      }
+    },
+    {
+      "name": "showWhen 奇幻 / 题材",
+      "ok": true,
+      "detail": {
+        "param": "tag14"
+      }
+    },
+    {
+      "name": "showWhen 奇幻 / 地区",
+      "ok": true,
+      "detail": {
+        "param": "tag14"
+      }
+    },
+    {
+      "name": "showWhen 奇幻 / 受众",
+      "ok": true,
+      "detail": {
+        "param": "tag14"
+      }
+    },
+    {
+      "name": "showWhen 奇幻 / 状态",
+      "ok": true,
+      "detail": {
+        "param": "tag14"
+      }
+    },
+    {
+      "name": "showWhen 奇幻 / 付费",
+      "ok": true,
+      "detail": {
+        "param": "tag14"
+      }
+    },
+    {
+      "name": "showWhen 奇幻 / 首字母",
+      "ok": true,
+      "detail": {
+        "param": "tag14"
+      }
+    },
+    {
+      "name": "showWhen 魔法 / 排序",
+      "ok": true,
+      "detail": {
+        "param": "tag15"
+      }
+    },
+    {
+      "name": "showWhen 魔法 / 题材",
+      "ok": true,
+      "detail": {
+        "param": "tag15"
+      }
+    },
+    {
+      "name": "showWhen 魔法 / 地区",
+      "ok": true,
+      "detail": {
+        "param": "tag15"
+      }
+    },
+    {
+      "name": "showWhen 魔法 / 受众",
+      "ok": true,
+      "detail": {
+        "param": "tag15"
+      }
+    },
+    {
+      "name": "showWhen 魔法 / 状态",
+      "ok": true,
+      "detail": {
+        "param": "tag15"
+      }
+    },
+    {
+      "name": "showWhen 魔法 / 付费",
+      "ok": true,
+      "detail": {
+        "param": "tag15"
+      }
+    },
+    {
+      "name": "showWhen 魔法 / 首字母",
+      "ok": true,
+      "detail": {
+        "param": "tag15"
+      }
+    },
+    {
+      "name": "showWhen 神鬼 / 排序",
+      "ok": true,
+      "detail": {
+        "param": "tag20"
+      }
+    },
+    {
+      "name": "showWhen 神鬼 / 题材",
+      "ok": true,
+      "detail": {
+        "param": "tag20"
+      }
+    },
+    {
+      "name": "showWhen 神鬼 / 地区",
+      "ok": true,
+      "detail": {
+        "param": "tag20"
+      }
+    },
+    {
+      "name": "showWhen 神鬼 / 受众",
+      "ok": true,
+      "detail": {
+        "param": "tag20"
+      }
+    },
+    {
+      "name": "showWhen 神鬼 / 状态",
+      "ok": true,
+      "detail": {
+        "param": "tag20"
+      }
+    },
+    {
+      "name": "showWhen 神鬼 / 付费",
+      "ok": true,
+      "detail": {
+        "param": "tag20"
+      }
+    },
+    {
+      "name": "showWhen 神鬼 / 首字母",
+      "ok": true,
+      "detail": {
+        "param": "tag20"
+      }
+    },
+    {
+      "name": "showWhen 历史 / 排序",
+      "ok": true,
+      "detail": {
+        "param": "tag4"
+      }
+    },
+    {
+      "name": "showWhen 历史 / 题材",
+      "ok": true,
+      "detail": {
+        "param": "tag4"
+      }
+    },
+    {
+      "name": "showWhen 历史 / 地区",
+      "ok": true,
+      "detail": {
+        "param": "tag4"
+      }
+    },
+    {
+      "name": "showWhen 历史 / 受众",
+      "ok": true,
+      "detail": {
+        "param": "tag4"
+      }
+    },
+    {
+      "name": "showWhen 历史 / 状态",
+      "ok": true,
+      "detail": {
+        "param": "tag4"
+      }
+    },
+    {
+      "name": "showWhen 历史 / 付费",
+      "ok": true,
+      "detail": {
+        "param": "tag4"
+      }
+    },
+    {
+      "name": "showWhen 历史 / 首字母",
+      "ok": true,
+      "detail": {
+        "param": "tag4"
+      }
+    },
+    {
+      "name": "showWhen 同人 / 排序",
+      "ok": true,
+      "detail": {
+        "param": "tag30"
+      }
+    },
+    {
+      "name": "showWhen 同人 / 题材",
+      "ok": true,
+      "detail": {
+        "param": "tag30"
+      }
+    },
+    {
+      "name": "showWhen 同人 / 地区",
+      "ok": true,
+      "detail": {
+        "param": "tag30"
+      }
+    },
+    {
+      "name": "showWhen 同人 / 受众",
+      "ok": true,
+      "detail": {
+        "param": "tag30"
+      }
+    },
+    {
+      "name": "showWhen 同人 / 状态",
+      "ok": true,
+      "detail": {
+        "param": "tag30"
+      }
+    },
+    {
+      "name": "showWhen 同人 / 付费",
+      "ok": true,
+      "detail": {
+        "param": "tag30"
+      }
+    },
+    {
+      "name": "showWhen 同人 / 首字母",
+      "ok": true,
+      "detail": {
+        "param": "tag30"
+      }
+    },
+    {
+      "name": "showWhen 运动 / 排序",
+      "ok": true,
+      "detail": {
+        "param": "tag34"
+      }
+    },
+    {
+      "name": "showWhen 运动 / 题材",
+      "ok": true,
+      "detail": {
+        "param": "tag34"
+      }
+    },
+    {
+      "name": "showWhen 运动 / 地区",
+      "ok": true,
+      "detail": {
+        "param": "tag34"
+      }
+    },
+    {
+      "name": "showWhen 运动 / 受众",
+      "ok": true,
+      "detail": {
+        "param": "tag34"
+      }
+    },
+    {
+      "name": "showWhen 运动 / 状态",
+      "ok": true,
+      "detail": {
+        "param": "tag34"
+      }
+    },
+    {
+      "name": "showWhen 运动 / 付费",
+      "ok": true,
+      "detail": {
+        "param": "tag34"
+      }
+    },
+    {
+      "name": "showWhen 运动 / 首字母",
+      "ok": true,
+      "detail": {
+        "param": "tag34"
+      }
+    },
+    {
+      "name": "showWhen 绅士 / 排序",
+      "ok": true,
+      "detail": {
+        "param": "tag36"
+      }
+    },
+    {
+      "name": "showWhen 绅士 / 题材",
+      "ok": true,
+      "detail": {
+        "param": "tag36"
+      }
+    },
+    {
+      "name": "showWhen 绅士 / 地区",
+      "ok": true,
+      "detail": {
+        "param": "tag36"
+      }
+    },
+    {
+      "name": "showWhen 绅士 / 受众",
+      "ok": true,
+      "detail": {
+        "param": "tag36"
+      }
+    },
+    {
+      "name": "showWhen 绅士 / 状态",
+      "ok": true,
+      "detail": {
+        "param": "tag36"
+      }
+    },
+    {
+      "name": "showWhen 绅士 / 付费",
+      "ok": true,
+      "detail": {
+        "param": "tag36"
+      }
+    },
+    {
+      "name": "showWhen 绅士 / 首字母",
+      "ok": true,
+      "detail": {
+        "param": "tag36"
+      }
+    },
+    {
+      "name": "showWhen 机甲 / 排序",
+      "ok": true,
+      "detail": {
+        "param": "tag40"
+      }
+    },
+    {
+      "name": "showWhen 机甲 / 题材",
+      "ok": true,
+      "detail": {
+        "param": "tag40"
+      }
+    },
+    {
+      "name": "showWhen 机甲 / 地区",
+      "ok": true,
+      "detail": {
+        "param": "tag40"
+      }
+    },
+    {
+      "name": "showWhen 机甲 / 受众",
+      "ok": true,
+      "detail": {
+        "param": "tag40"
+      }
+    },
+    {
+      "name": "showWhen 机甲 / 状态",
+      "ok": true,
+      "detail": {
+        "param": "tag40"
+      }
+    },
+    {
+      "name": "showWhen 机甲 / 付费",
+      "ok": true,
+      "detail": {
+        "param": "tag40"
+      }
+    },
+    {
+      "name": "showWhen 机甲 / 首字母",
+      "ok": true,
+      "detail": {
+        "param": "tag40"
+      }
+    },
+    {
+      "name": "showWhen 全部 / 排序",
+      "ok": true,
+      "detail": {
+        "param": ""
+      }
+    },
+    {
+      "name": "showWhen 全部 / 题材",
+      "ok": true,
+      "detail": {
+        "param": ""
+      }
+    },
+    {
+      "name": "showWhen 全部 / 地区",
+      "ok": true,
+      "detail": {
+        "param": ""
+      }
+    },
+    {
+      "name": "showWhen 全部 / 受众",
+      "ok": true,
+      "detail": {
+        "param": ""
+      }
+    },
+    {
+      "name": "showWhen 全部 / 状态",
+      "ok": true,
+      "detail": {
+        "param": ""
+      }
+    },
+    {
+      "name": "showWhen 全部 / 付费",
+      "ok": true,
+      "detail": {
+        "param": ""
+      }
+    },
+    {
+      "name": "showWhen 全部 / 首字母",
+      "ok": true,
+      "detail": {
+        "param": ""
+      }
+    },
+    {
+      "name": "showWhen 港台 / 排序",
+      "ok": true,
+      "detail": {
+        "param": "area35"
+      }
+    },
+    {
+      "name": "showWhen 港台 / 题材",
+      "ok": true,
+      "detail": {
+        "param": "area35"
+      }
+    },
+    {
+      "name": "showWhen 港台 / 地区",
+      "ok": true,
+      "detail": {
+        "param": "area35"
+      }
+    },
+    {
+      "name": "showWhen 港台 / 受众",
+      "ok": true,
+      "detail": {
+        "param": "area35"
+      }
+    },
+    {
+      "name": "showWhen 港台 / 状态",
+      "ok": true,
+      "detail": {
+        "param": "area35"
+      }
+    },
+    {
+      "name": "showWhen 港台 / 付费",
+      "ok": true,
+      "detail": {
+        "param": "area35"
+      }
+    },
+    {
+      "name": "showWhen 港台 / 首字母",
+      "ok": true,
+      "detail": {
+        "param": "area35"
+      }
+    },
+    {
+      "name": "showWhen 日韩 / 排序",
+      "ok": true,
+      "detail": {
+        "param": "area36"
+      }
+    },
+    {
+      "name": "showWhen 日韩 / 题材",
+      "ok": true,
+      "detail": {
+        "param": "area36"
+      }
+    },
+    {
+      "name": "showWhen 日韩 / 地区",
+      "ok": true,
+      "detail": {
+        "param": "area36"
+      }
+    },
+    {
+      "name": "showWhen 日韩 / 受众",
+      "ok": true,
+      "detail": {
+        "param": "area36"
+      }
+    },
+    {
+      "name": "showWhen 日韩 / 状态",
+      "ok": true,
+      "detail": {
+        "param": "area36"
+      }
+    },
+    {
+      "name": "showWhen 日韩 / 付费",
+      "ok": true,
+      "detail": {
+        "param": "area36"
+      }
+    },
+    {
+      "name": "showWhen 日韩 / 首字母",
+      "ok": true,
+      "detail": {
+        "param": "area36"
+      }
+    },
+    {
+      "name": "showWhen 大陆 / 排序",
+      "ok": true,
+      "detail": {
+        "param": "area37"
+      }
+    },
+    {
+      "name": "showWhen 大陆 / 题材",
+      "ok": true,
+      "detail": {
+        "param": "area37"
+      }
+    },
+    {
+      "name": "showWhen 大陆 / 地区",
+      "ok": true,
+      "detail": {
+        "param": "area37"
+      }
+    },
+    {
+      "name": "showWhen 大陆 / 受众",
+      "ok": true,
+      "detail": {
+        "param": "area37"
+      }
+    },
+    {
+      "name": "showWhen 大陆 / 状态",
+      "ok": true,
+      "detail": {
+        "param": "area37"
+      }
+    },
+    {
+      "name": "showWhen 大陆 / 付费",
+      "ok": true,
+      "detail": {
+        "param": "area37"
+      }
+    },
+    {
+      "name": "showWhen 大陆 / 首字母",
+      "ok": true,
+      "detail": {
+        "param": "area37"
+      }
+    },
+    {
+      "name": "showWhen 欧美 / 排序",
+      "ok": true,
+      "detail": {
+        "param": "area52"
+      }
+    },
+    {
+      "name": "showWhen 欧美 / 题材",
+      "ok": true,
+      "detail": {
+        "param": "area52"
+      }
+    },
+    {
+      "name": "showWhen 欧美 / 地区",
+      "ok": true,
+      "detail": {
+        "param": "area52"
+      }
+    },
+    {
+      "name": "showWhen 欧美 / 受众",
+      "ok": true,
+      "detail": {
+        "param": "area52"
+      }
+    },
+    {
+      "name": "showWhen 欧美 / 状态",
+      "ok": true,
+      "detail": {
+        "param": "area52"
+      }
+    },
+    {
+      "name": "showWhen 欧美 / 付费",
+      "ok": true,
+      "detail": {
+        "param": "area52"
+      }
+    },
+    {
+      "name": "showWhen 欧美 / 首字母",
+      "ok": true,
+      "detail": {
+        "param": "area52"
+      }
+    },
+    {
+      "name": "showWhen 全部 / 排序",
+      "ok": true,
+      "detail": {
+        "param": ""
+      }
+    },
+    {
+      "name": "showWhen 全部 / 题材",
+      "ok": true,
+      "detail": {
+        "param": ""
+      }
+    },
+    {
+      "name": "showWhen 全部 / 地区",
+      "ok": true,
+      "detail": {
+        "param": ""
+      }
+    },
+    {
+      "name": "showWhen 全部 / 受众",
+      "ok": true,
+      "detail": {
+        "param": ""
+      }
+    },
+    {
+      "name": "showWhen 全部 / 状态",
+      "ok": true,
+      "detail": {
+        "param": ""
+      }
+    },
+    {
+      "name": "showWhen 全部 / 付费",
+      "ok": true,
+      "detail": {
+        "param": ""
+      }
+    },
+    {
+      "name": "showWhen 全部 / 首字母",
+      "ok": true,
+      "detail": {
+        "param": ""
+      }
+    },
+    {
+      "name": "showWhen 少年向 / 排序",
+      "ok": true,
+      "detail": {
+        "param": "group1"
+      }
+    },
+    {
+      "name": "showWhen 少年向 / 题材",
+      "ok": true,
+      "detail": {
+        "param": "group1"
+      }
+    },
+    {
+      "name": "showWhen 少年向 / 地区",
+      "ok": true,
+      "detail": {
+        "param": "group1"
+      }
+    },
+    {
+      "name": "showWhen 少年向 / 受众",
+      "ok": true,
+      "detail": {
+        "param": "group1"
+      }
+    },
+    {
+      "name": "showWhen 少年向 / 状态",
+      "ok": true,
+      "detail": {
+        "param": "group1"
+      }
+    },
+    {
+      "name": "showWhen 少年向 / 付费",
+      "ok": true,
+      "detail": {
+        "param": "group1"
+      }
+    },
+    {
+      "name": "showWhen 少年向 / 首字母",
+      "ok": true,
+      "detail": {
+        "param": "group1"
+      }
+    },
+    {
+      "name": "showWhen 少女向 / 排序",
+      "ok": true,
+      "detail": {
+        "param": "group2"
+      }
+    },
+    {
+      "name": "showWhen 少女向 / 题材",
+      "ok": true,
+      "detail": {
+        "param": "group2"
+      }
+    },
+    {
+      "name": "showWhen 少女向 / 地区",
+      "ok": true,
+      "detail": {
+        "param": "group2"
+      }
+    },
+    {
+      "name": "showWhen 少女向 / 受众",
+      "ok": true,
+      "detail": {
+        "param": "group2"
+      }
+    },
+    {
+      "name": "showWhen 少女向 / 状态",
+      "ok": true,
+      "detail": {
+        "param": "group2"
+      }
+    },
+    {
+      "name": "showWhen 少女向 / 付费",
+      "ok": true,
+      "detail": {
+        "param": "group2"
+      }
+    },
+    {
+      "name": "showWhen 少女向 / 首字母",
+      "ok": true,
+      "detail": {
+        "param": "group2"
+      }
+    },
+    {
+      "name": "showWhen 青年向 / 排序",
+      "ok": true,
+      "detail": {
+        "param": "group3"
+      }
+    },
+    {
+      "name": "showWhen 青年向 / 题材",
+      "ok": true,
+      "detail": {
+        "param": "group3"
+      }
+    },
+    {
+      "name": "showWhen 青年向 / 地区",
+      "ok": true,
+      "detail": {
+        "param": "group3"
+      }
+    },
+    {
+      "name": "showWhen 青年向 / 受众",
+      "ok": true,
+      "detail": {
+        "param": "group3"
+      }
+    },
+    {
+      "name": "showWhen 青年向 / 状态",
+      "ok": true,
+      "detail": {
+        "param": "group3"
+      }
+    },
+    {
+      "name": "showWhen 青年向 / 付费",
+      "ok": true,
+      "detail": {
+        "param": "group3"
+      }
+    },
+    {
+      "name": "showWhen 青年向 / 首字母",
+      "ok": true,
+      "detail": {
+        "param": "group3"
+      }
+    },
+    {
+      "name": "showWhen 全部 / 排序",
+      "ok": true,
+      "detail": {
+        "param": ""
+      }
+    },
+    {
+      "name": "showWhen 全部 / 题材",
+      "ok": true,
+      "detail": {
+        "param": ""
+      }
+    },
+    {
+      "name": "showWhen 全部 / 地区",
+      "ok": true,
+      "detail": {
+        "param": ""
+      }
+    },
+    {
+      "name": "showWhen 全部 / 受众",
+      "ok": true,
+      "detail": {
+        "param": ""
+      }
+    },
+    {
+      "name": "showWhen 全部 / 状态",
+      "ok": true,
+      "detail": {
+        "param": ""
+      }
+    },
+    {
+      "name": "showWhen 全部 / 付费",
+      "ok": true,
+      "detail": {
+        "param": ""
+      }
+    },
+    {
+      "name": "showWhen 全部 / 首字母",
+      "ok": true,
+      "detail": {
+        "param": ""
+      }
+    },
+    {
+      "name": "showWhen 连载中 / 排序",
+      "ok": true,
+      "detail": {
+        "param": "st1"
+      }
+    },
+    {
+      "name": "showWhen 连载中 / 题材",
+      "ok": true,
+      "detail": {
+        "param": "st1"
+      }
+    },
+    {
+      "name": "showWhen 连载中 / 地区",
+      "ok": true,
+      "detail": {
+        "param": "st1"
+      }
+    },
+    {
+      "name": "showWhen 连载中 / 受众",
+      "ok": true,
+      "detail": {
+        "param": "st1"
+      }
+    },
+    {
+      "name": "showWhen 连载中 / 状态",
+      "ok": true,
+      "detail": {
+        "param": "st1"
+      }
+    },
+    {
+      "name": "showWhen 连载中 / 付费",
+      "ok": true,
+      "detail": {
+        "param": "st1"
+      }
+    },
+    {
+      "name": "showWhen 连载中 / 首字母",
+      "ok": true,
+      "detail": {
+        "param": "st1"
+      }
+    },
+    {
+      "name": "showWhen 已完结 / 排序",
+      "ok": true,
+      "detail": {
+        "param": "st2"
+      }
+    },
+    {
+      "name": "showWhen 已完结 / 题材",
+      "ok": true,
+      "detail": {
+        "param": "st2"
+      }
+    },
+    {
+      "name": "showWhen 已完结 / 地区",
+      "ok": true,
+      "detail": {
+        "param": "st2"
+      }
+    },
+    {
+      "name": "showWhen 已完结 / 受众",
+      "ok": true,
+      "detail": {
+        "param": "st2"
+      }
+    },
+    {
+      "name": "showWhen 已完结 / 状态",
+      "ok": true,
+      "detail": {
+        "param": "st2"
+      }
+    },
+    {
+      "name": "showWhen 已完结 / 付费",
+      "ok": true,
+      "detail": {
+        "param": "st2"
+      }
+    },
+    {
+      "name": "showWhen 已完结 / 首字母",
+      "ok": true,
+      "detail": {
+        "param": "st2"
+      }
+    },
+    {
+      "name": "category entries enumerated",
+      "ok": true,
+      "detail": 31
+    },
+    {
+      "name": "default filters resolve",
+      "ok": true,
+      "detail": {
+        "排序": "10",
+        "题材": "0",
+        "地区": "0",
+        "受众": "0",
+        "状态": "0",
+        "付费": "all",
+        "首字母": "all"
+      }
+    },
+    {
+      "name": "filters object accepted by label",
+      "ok": true,
+      "detail": {
+        "排序": "18",
+        "题材": "31",
+        "地区": "36",
+        "受众": "1",
+        "状态": "2",
+        "付费": "0",
+        "首字母": "H"
+      }
+    },
+    {
+      "name": "positional options accepted",
+      "ok": true,
+      "detail": {
+        "排序": "2",
+        "题材": "26",
+        "地区": "52",
+        "受众": "3",
+        "状态": "1",
+        "付费": "2",
+        "首字母": "Z"
+      }
+    },
+    {
+      "name": "legacy saved keys normalize",
+      "ok": true,
+      "detail": {
+        "排序": "18",
+        "题材": "31",
+        "地区": "36",
+        "受众": "1",
+        "状态": "2",
+        "付费": "0",
+        "首字母": "all"
+      }
+    },
+    {
+      "name": "old s10/x/tag/pay keys normalize",
+      "ok": true,
+      "detail": {
+        "排序": "10",
+        "题材": "36",
+        "地区": "0",
+        "受众": "2",
+        "状态": "1",
+        "付费": "all",
+        "首字母": "all"
+      }
+    },
+    {
+      "name": "unknown values fall back to defaults",
+      "ok": true,
+      "detail": {
+        "排序": "10",
+        "题材": "0",
+        "地区": "0",
+        "受众": "0",
+        "状态": "0",
+        "付费": "all",
+        "首字母": "all"
+      }
+    },
+    {
+      "name": "wire mapping uses real API names",
+      "ok": true,
+      "detail": {
+        "action": "getclasscomics",
+        "pagesize": 200,
+        "pageindex": 3,
+        "tagid": 31,
+        "areaid": 36,
+        "status": 2,
+        "usergroup": 1,
+        "pay": 0,
+        "char": "H",
+        "sort": 18,
+        "iscopyright": 0
+      }
+    },
+    {
+      "name": "all sentinels map to pay=-1 and empty char",
+      "ok": true,
+      "detail": {
+        "action": "getclasscomics",
+        "pagesize": 200,
+        "pageindex": 1,
+        "tagid": 0,
+        "areaid": 0,
+        "status": 0,
+        "usergroup": 0,
+        "pay": -1,
+        "char": "",
+        "sort": 10,
+        "iscopyright": 0
+      }
+    },
+    {
+      "name": "baseline API payload",
+      "ok": true,
+      "detail": {
+        "count": 10000,
+        "len": 200,
+        "topIds": [
+          432,
+          39169,
+          10684,
+          61512,
+          81521,
+          6746,
+          73225,
+          72048,
+          99232,
+          64648
+        ]
+      }
+    },
+    {
+      "name": "API option 排序=10 (人气最旺)",
+      "ok": true,
+      "detail": {
+        "count": 10000,
+        "len": 200,
+        "changed": false
+      }
+    },
+    {
+      "name": "API option 题材=0 (全部)",
+      "ok": true,
+      "detail": {
+        "count": 10000,
+        "len": 200,
+        "changed": false
+      }
+    },
+    {
+      "name": "API option 题材=31 (热血)",
+      "ok": true,
+      "detail": {
+        "count": 2962,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 排序=18 (最新上架)",
+      "ok": true,
+      "detail": {
+        "count": 10000,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 排序=2 (最近更新)",
+      "ok": true,
+      "detail": {
+        "count": 10000,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 题材=1 (校园)",
+      "ok": true,
+      "detail": {
+        "count": 3313,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 题材=2 (冒险)",
+      "ok": true,
+      "detail": {
+        "count": 4328,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 题材=26 (恋爱)",
+      "ok": true,
+      "detail": {
+        "count": 7148,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 题材=8 (后宫)",
+      "ok": true,
+      "detail": {
+        "count": 105,
+        "len": 105,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 题材=25 (科幻)",
+      "ok": true,
+      "detail": {
+        "count": 4477,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 题材=12 (战争)",
+      "ok": true,
+      "detail": {
+        "count": 262,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 题材=17 (悬疑)",
+      "ok": true,
+      "detail": {
+        "count": 726,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 题材=33 (推理)",
+      "ok": true,
+      "detail": {
+        "count": 212,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 题材=37 (搞笑)",
+      "ok": true,
+      "detail": {
+        "count": 1266,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 题材=20 (神鬼)",
+      "ok": true,
+      "detail": {
+        "count": 779,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 题材=14 (奇幻)",
+      "ok": true,
+      "detail": {
+        "count": 2980,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 题材=15 (魔法)",
+      "ok": true,
+      "detail": {
+        "count": 938,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 题材=4 (历史)",
+      "ok": true,
+      "detail": {
+        "count": 149,
+        "len": 149,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 题材=36 (绅士)",
+      "ok": true,
+      "detail": {
+        "count": 8,
+        "len": 8,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 题材=30 (同人)",
+      "ok": true,
+      "detail": {
+        "count": 4869,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 题材=34 (运动)",
+      "ok": true,
+      "detail": {
+        "count": 358,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 题材=40 (机甲)",
+      "ok": true,
+      "detail": {
+        "count": 204,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 地区=0 (全部)",
+      "ok": true,
+      "detail": {
+        "count": 10000,
+        "len": 200,
+        "changed": false
+      }
+    },
+    {
+      "name": "API option 地区=35 (港台)",
+      "ok": true,
+      "detail": {
+        "count": 585,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 地区=36 (日韩)",
+      "ok": true,
+      "detail": {
+        "count": 10000,
+        "len": 200,
+        "changed": false
+      }
+    },
+    {
+      "name": "API option 地区=52 (欧美)",
+      "ok": true,
+      "detail": {
+        "count": 4812,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 受众=0 (全部)",
+      "ok": true,
+      "detail": {
+        "count": 10000,
+        "len": 200,
+        "changed": false
+      }
+    },
+    {
+      "name": "API option 地区=37 (大陆)",
+      "ok": true,
+      "detail": {
+        "count": 1539,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 受众=3 (青年向)",
+      "ok": true,
+      "detail": {
+        "count": 1785,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 受众=1 (少年向)",
+      "ok": true,
+      "detail": {
+        "count": 10000,
+        "len": 200,
+        "changed": false
+      }
+    },
+    {
+      "name": "API option 状态=0 (全部)",
+      "ok": true,
+      "detail": {
+        "count": 10000,
+        "len": 200,
+        "changed": false
+      }
+    },
+    {
+      "name": "API option 受众=2 (少女向)",
+      "ok": true,
+      "detail": {
+        "count": 6621,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 付费=all (全部)",
+      "ok": true,
+      "detail": {
+        "count": 10000,
+        "len": 200,
+        "changed": false
+      }
+    },
+    {
+      "name": "API option 状态=2 (已完结)",
+      "ok": true,
+      "detail": {
+        "count": 10000,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 状态=1 (连载中)",
+      "ok": true,
+      "detail": {
+        "count": 10000,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 付费=2 (VIP免费)",
+      "ok": true,
+      "detail": {
+        "count": 4,
+        "len": 4,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 付费=0 (免费)",
+      "ok": true,
+      "detail": {
+        "count": 10000,
+        "len": 200,
+        "changed": false
+      }
+    },
+    {
+      "name": "API option 首字母=all (全部)",
+      "ok": true,
+      "detail": {
+        "count": 10000,
+        "len": 200,
+        "changed": false
+      }
+    },
+    {
+      "name": "API option 付费=1 (付费)",
+      "ok": true,
+      "detail": {
+        "count": 1142,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=A (A)",
+      "ok": true,
+      "detail": {
+        "count": 870,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=C (C)",
+      "ok": true,
+      "detail": {
+        "count": 2500,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=B (B)",
+      "ok": true,
+      "detail": {
+        "count": 2633,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=D (D)",
+      "ok": true,
+      "detail": {
+        "count": 2173,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=E (E)",
+      "ok": true,
+      "detail": {
+        "count": 369,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=H (H)",
+      "ok": true,
+      "detail": {
+        "count": 2298,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=F (F)",
+      "ok": true,
+      "detail": {
+        "count": 1024,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=G (G)",
+      "ok": true,
+      "detail": {
+        "count": 1518,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=I (I)",
+      "ok": true,
+      "detail": {
+        "count": 109,
+        "len": 109,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=K (K)",
+      "ok": true,
+      "detail": {
+        "count": 669,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=L (L)",
+      "ok": true,
+      "detail": {
+        "count": 2426,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=J (J)",
+      "ok": true,
+      "detail": {
+        "count": 2186,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=M (M)",
+      "ok": true,
+      "detail": {
+        "count": 2742,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=O (O)",
+      "ok": true,
+      "detail": {
+        "count": 152,
+        "len": 152,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=P (P)",
+      "ok": true,
+      "detail": {
+        "count": 555,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=N (N)",
+      "ok": true,
+      "detail": {
+        "count": 1133,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=Q (Q)",
+      "ok": true,
+      "detail": {
+        "count": 1383,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=R (R)",
+      "ok": true,
+      "detail": {
+        "count": 829,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=S (S)",
+      "ok": true,
+      "detail": {
+        "count": 3604,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=T (T)",
+      "ok": true,
+      "detail": {
+        "count": 1656,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=V (V)",
+      "ok": true,
+      "detail": {
+        "count": 50,
+        "len": 50,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=U (U)",
+      "ok": true,
+      "detail": {
+        "count": 54,
+        "len": 54,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=X (X)",
+      "ok": true,
+      "detail": {
+        "count": 2955,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=Y (Y)",
+      "ok": true,
+      "detail": {
+        "count": 3224,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=W (W)",
+      "ok": true,
+      "detail": {
+        "count": 2654,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=0 (0)",
+      "ok": true,
+      "detail": {
+        "count": 10,
+        "len": 10,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=2 (2)",
+      "ok": true,
+      "detail": {
+        "count": 67,
+        "len": 67,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=Z (Z)",
+      "ok": true,
+      "detail": {
+        "count": 2720,
+        "len": 200,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=3 (3)",
+      "ok": true,
+      "detail": {
+        "count": 46,
+        "len": 46,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=4 (4)",
+      "ok": true,
+      "detail": {
+        "count": 19,
+        "len": 19,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=5 (5)",
+      "ok": true,
+      "detail": {
+        "count": 17,
+        "len": 17,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=1 (1)",
+      "ok": true,
+      "detail": {
+        "count": 117,
+        "len": 117,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=7 (7)",
+      "ok": true,
+      "detail": {
+        "count": 16,
+        "len": 16,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=6 (6)",
+      "ok": true,
+      "detail": {
+        "count": 6,
+        "len": 6,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=8 (8)",
+      "ok": true,
+      "detail": {
+        "count": 18,
+        "len": 18,
+        "changed": true
+      }
+    },
+    {
+      "name": "API option 首字母=9 (9)",
+      "ok": true,
+      "detail": {
+        "count": 12,
+        "len": 12,
+        "changed": true
+      }
+    },
+    {
+      "name": "all 75 declared options exercised against real API",
+      "ok": true,
+      "detail": 75
+    },
+    {
+      "name": "explore default returns full first page",
+      "ok": true,
+      "detail": {
+        "len": 200,
+        "maxPage": 215
+      }
+    },
+    {
+      "name": "mapped comics have valid id/title/cover",
+      "ok": true,
+      "detail": {
+        "id": "manhua-haizeiwang-onepiece",
+        "title": "海贼王",
+        "cover": "https://mhfm5yd.cdndm5.com/1/432/20190719155618_180x240_21.jpeg"
+      }
+    },
+    {
+      "name": "mapped comic ids unique",
+      "ok": true
+    },
+    {
+      "name": "sort=2 positional options changes ordering and reuses total",
+      "ok": true,
+      "detail": {
+        "maxPage": 215,
+        "top": [
+          "manhua-xitongsongwobinansuo",
+          "manhua-nanhaiziyekeyichuannvpuzhuangbiankeaima",
+          "manhua-dashanlurenjiaosedegongzuo"
+        ]
+      }
+    },
+    {
+      "name": "sort=18 filters map changes ordering and reuses total",
+      "ok": true,
+      "detail": {
+        "maxPage": 215,
+        "top": [
+          "manhua-nanhaiziyekeyichuannvpuzhuangbiankeaima",
+          "manhua-maid-skater--huabannvpu",
+          "manhua-xiaomiesuoyourenlei-shijianzhuanyi"
+        ]
+      }
+    },
+    {
+      "name": "capped areaid=36: real total and maxPage",
+      "ok": true,
+      "detail": {
+        "total": 35911,
+        "maxPage": 180,
+        "requests": 11
+      }
+    },
+    {
+      "name": "capped usergroup=1: real total and maxPage",
+      "ok": true,
+      "detail": {
+        "total": 17809,
+        "maxPage": 90,
+        "requests": 11
+      }
+    },
+    {
+      "name": "capped status=1: real total and maxPage",
+      "ok": true,
+      "detail": {
+        "total": 18388,
+        "maxPage": 92,
+        "requests": 11
+      }
+    },
+    {
+      "name": "capped pay=0: real total and maxPage",
+      "ok": true,
+      "detail": {
+        "total": 41705,
+        "maxPage": 209,
+        "requests": 11
+      }
+    },
+    {
+      "name": "combined filters reach API and result",
+      "ok": true,
+      "detail": {
+        "count": 23,
+        "len": 23,
+        "maxPage": 1
+      }
+    },
+    {
+      "name": "true last page is reachable and non-empty",
+      "ok": true,
+      "detail": {
+        "len": 47,
+        "maxPage": 215
+      }
+    },
+    {
+      "name": "page after true last page is empty and stays clamped",
+      "ok": true,
+      "detail": {
+        "len": 0,
+        "maxPage": 215
+      }
+    },
+    {
+      "name": "maxPage agrees with final-page count",
+      "ok": true,
+      "detail": {
+        "totalFromLast": 42847,
+        "cachedDefaultTotal": 42847
+      }
+    },
+    {
+      "name": "category visible groups: 全部",
+      "ok": true,
+      "detail": [
+        "排序",
+        "题材",
+        "地区",
+        "受众",
+        "状态",
+        "付费",
+        "首字母"
+      ]
+    },
+    {
+      "name": "category load: 全部 / ",
+      "ok": true,
+      "detail": {
+        "maxPage": 215,
+        "requests": 1,
+        "sent": {
+          "action": "getclasscomics",
+          "pagesize": "200",
+          "pageindex": "1",
+          "tagid": "0",
+          "areaid": "0",
+          "status": "0",
+          "usergroup": "0",
+          "pay": "-1",
+          "char": "",
+          "sort": "10",
+          "iscopyright": "0"
+        }
+      }
+    },
+    {
+      "name": "category visible groups: 热血",
+      "ok": true,
+      "detail": [
+        "排序",
+        "地区",
+        "受众",
+        "状态",
+        "付费",
+        "首字母"
+      ]
+    },
+    {
+      "name": "category load: 热血 / tag31",
+      "ok": true,
+      "detail": {
+        "maxPage": 15,
+        "requests": 1,
+        "sent": {
+          "action": "getclasscomics",
+          "pagesize": "200",
+          "pageindex": "1",
+          "tagid": "31",
+          "areaid": "0",
+          "status": "0",
+          "usergroup": "0",
+          "pay": "-1",
+          "char": "",
+          "sort": "10",
+          "iscopyright": "0"
+        }
+      }
+    },
+    {
+      "name": "category visible groups: 日韩",
+      "ok": true,
+      "detail": [
+        "排序",
+        "题材",
+        "受众",
+        "状态",
+        "付费",
+        "首字母"
+      ]
+    },
+    {
+      "name": "category load: 日韩 / area36",
+      "ok": true,
+      "detail": {
+        "maxPage": 180,
+        "requests": 1,
+        "sent": {
+          "action": "getclasscomics",
+          "pagesize": "200",
+          "pageindex": "1",
+          "tagid": "0",
+          "areaid": "36",
+          "status": "0",
+          "usergroup": "0",
+          "pay": "-1",
+          "char": "",
+          "sort": "10",
+          "iscopyright": "0"
+        }
+      }
+    },
+    {
+      "name": "category visible groups: 少年向",
+      "ok": true,
+      "detail": [
+        "排序",
+        "题材",
+        "地区",
+        "状态",
+        "付费",
+        "首字母"
+      ]
+    },
+    {
+      "name": "category load: 少年向 / group1",
+      "ok": true,
+      "detail": {
+        "maxPage": 90,
+        "requests": 1,
+        "sent": {
+          "action": "getclasscomics",
+          "pagesize": "200",
+          "pageindex": "1",
+          "tagid": "0",
+          "areaid": "0",
+          "status": "0",
+          "usergroup": "1",
+          "pay": "-1",
+          "char": "",
+          "sort": "10",
+          "iscopyright": "0"
+        }
+      }
+    },
+    {
+      "name": "category visible groups: 连载中",
+      "ok": true,
+      "detail": [
+        "排序",
+        "题材",
+        "地区",
+        "受众",
+        "付费",
+        "首字母"
+      ]
+    },
+    {
+      "name": "category load: 连载中 / st1",
+      "ok": true,
+      "detail": {
+        "maxPage": 92,
+        "requests": 1,
+        "sent": {
+          "action": "getclasscomics",
+          "pagesize": "200",
+          "pageindex": "1",
+          "tagid": "0",
+          "areaid": "0",
+          "status": "1",
+          "usergroup": "0",
+          "pay": "-1",
+          "char": "",
+          "sort": "10",
+          "iscopyright": "0"
+        }
+      }
+    },
+    {
+      "name": "category accepts non-default sort option",
+      "ok": true,
+      "detail": {
+        "len": 200,
+        "maxPage": 14
+      }
+    }
+  ],
+  "failures": [],
+  "requests": 143,
+  "defaultResult": {
+    "len": 200,
+    "maxPage": 215,
+    "total": 42847,
+    "lastLen": 47
+  },
+  "sortTopIds": {
+    "2": [
+      "manhua-xitongsongwobinansuo",
+      "manhua-nanhaiziyekeyichuannvpuzhuangbiankeaima",
+      "manhua-dashanlurenjiaosedegongzuo"
+    ],
+    "10": [
+      "manhua-haizeiwang-onepiece",
+      "manhua-qingzhiluwei",
+      "manhua-yiquanchaoren"
+    ],
+    "18": [
+      "manhua-nanhaiziyekeyichuannvpuzhuangbiankeaima",
+      "manhua-maid-skater--huabannvpu",
+      "manhua-xiaomiesuoyourenlei-shijianzhuanyi"
+    ]
+  },
+  "capped": {
+    "areaid=36": {
+      "total": 35911,
+      "at": 1798619979431
+    },
+    "usergroup=1": {
+      "total": 17809,
+      "at": 1798619980648
+    },
+    "status=1": {
+      "total": 18388,
+      "at": 1798619981949
+    },
+    "pay=0": {
+      "total": 41705,
+      "at": 1798619983394
+    }
+  },
+  "combo": {
+    "count": 23,
+    "len": 23,
+    "maxPage": 1
+  },
+  "finished": "2026-12-30T08:39:44.442Z",
+  "totalRequests": 143
+}

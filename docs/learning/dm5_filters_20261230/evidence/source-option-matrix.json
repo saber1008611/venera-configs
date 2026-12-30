@@ -1,0 +1,1071 @@
+{
+  "generatedAt": "2026-12-30T08:39:36.207Z",
+  "baseline": {
+    "count": 10000,
+    "len": 200,
+    "topIds": [
+      432,
+      39169,
+      10684,
+      61512,
+      81521,
+      6746,
+      73225,
+      72048,
+      99232,
+      64648
+    ]
+  },
+  "rows": [
+    {
+      "group": "排序",
+      "key": "10",
+      "label": "人气最旺",
+      "count": 10000,
+      "len": 200,
+      "topIds": [
+        432,
+        39169,
+        10684
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": false
+    },
+    {
+      "group": "排序",
+      "key": "2",
+      "label": "最近更新",
+      "count": 10000,
+      "len": 200,
+      "topIds": [
+        94109,
+        100781,
+        97561
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "排序",
+      "key": "18",
+      "label": "最新上架",
+      "count": 10000,
+      "len": 200,
+      "topIds": [
+        100781,
+        100780,
+        100779
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "题材",
+      "key": "0",
+      "label": "全部",
+      "count": 10000,
+      "len": 200,
+      "topIds": [
+        432,
+        39169,
+        10684
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": false
+    },
+    {
+      "group": "题材",
+      "key": "31",
+      "label": "热血",
+      "count": 2962,
+      "len": 200,
+      "topIds": [
+        432,
+        39169,
+        10684
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "题材",
+      "key": "26",
+      "label": "恋爱",
+      "count": 7148,
+      "len": 200,
+      "topIds": [
+        73225,
+        83654,
+        49047
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "题材",
+      "key": "1",
+      "label": "校园",
+      "count": 3313,
+      "len": 200,
+      "topIds": [
+        39169,
+        73225,
+        72048
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "题材",
+      "key": "2",
+      "label": "冒险",
+      "count": 4328,
+      "len": 200,
+      "topIds": [
+        432,
+        10684,
+        61512
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "题材",
+      "key": "8",
+      "label": "后宫",
+      "count": 105,
+      "len": 105,
+      "topIds": [
+        87976,
+        36975,
+        99889
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "题材",
+      "key": "25",
+      "label": "科幻",
+      "count": 4477,
+      "len": 200,
+      "topIds": [
+        61512,
+        18071,
+        58804
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "题材",
+      "key": "12",
+      "label": "战争",
+      "count": 262,
+      "len": 200,
+      "topIds": [
+        6746,
+        84367,
+        455
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "题材",
+      "key": "17",
+      "label": "悬疑",
+      "count": 726,
+      "len": 200,
+      "topIds": [
+        7086,
+        86030,
+        11403
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "题材",
+      "key": "33",
+      "label": "推理",
+      "count": 212,
+      "len": 200,
+      "topIds": [
+        69646,
+        22369,
+        83299
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "题材",
+      "key": "37",
+      "label": "搞笑",
+      "count": 1266,
+      "len": 200,
+      "topIds": [
+        80780,
+        85894,
+        57165
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "题材",
+      "key": "14",
+      "label": "奇幻",
+      "count": 2980,
+      "len": 200,
+      "topIds": [
+        81521,
+        99232,
+        74167
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "题材",
+      "key": "15",
+      "label": "魔法",
+      "count": 938,
+      "len": 200,
+      "topIds": [
+        49047,
+        87110,
+        43567
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "题材",
+      "key": "20",
+      "label": "神鬼",
+      "count": 779,
+      "len": 200,
+      "topIds": [
+        33991,
+        93366,
+        83980
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "题材",
+      "key": "4",
+      "label": "历史",
+      "count": 149,
+      "len": 149,
+      "topIds": [
+        6746,
+        37042,
+        455
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "题材",
+      "key": "30",
+      "label": "同人",
+      "count": 4869,
+      "len": 200,
+      "topIds": [
+        65542,
+        66510,
+        31612
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "题材",
+      "key": "34",
+      "label": "运动",
+      "count": 358,
+      "len": 200,
+      "topIds": [
+        39169,
+        50721,
+        68059
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "题材",
+      "key": "36",
+      "label": "绅士",
+      "count": 8,
+      "len": 8,
+      "topIds": [
+        6367,
+        42370,
+        15626
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "题材",
+      "key": "40",
+      "label": "机甲",
+      "count": 204,
+      "len": 200,
+      "topIds": [
+        85170,
+        34637,
+        66447
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "地区",
+      "key": "0",
+      "label": "全部",
+      "count": 10000,
+      "len": 200,
+      "topIds": [
+        432,
+        39169,
+        10684
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": false
+    },
+    {
+      "group": "地区",
+      "key": "35",
+      "label": "港台",
+      "count": 585,
+      "len": 200,
+      "topIds": [
+        33991,
+        2305,
+        2204
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "地区",
+      "key": "36",
+      "label": "日韩",
+      "count": 10000,
+      "len": 200,
+      "topIds": [
+        432,
+        39169,
+        10684
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": false
+    },
+    {
+      "group": "地区",
+      "key": "37",
+      "label": "大陆",
+      "count": 1539,
+      "len": 200,
+      "topIds": [
+        33771,
+        36975,
+        83980
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "地区",
+      "key": "52",
+      "label": "欧美",
+      "count": 4812,
+      "len": 200,
+      "topIds": [
+        17116,
+        92701,
+        65366
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "受众",
+      "key": "0",
+      "label": "全部",
+      "count": 10000,
+      "len": 200,
+      "topIds": [
+        432,
+        39169,
+        10684
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": false
+    },
+    {
+      "group": "受众",
+      "key": "1",
+      "label": "少年向",
+      "count": 10000,
+      "len": 200,
+      "topIds": [
+        432,
+        39169,
+        10684
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": false
+    },
+    {
+      "group": "受众",
+      "key": "2",
+      "label": "少女向",
+      "count": 6621,
+      "len": 200,
+      "topIds": [
+        68059,
+        37042,
+        76833
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "受众",
+      "key": "3",
+      "label": "青年向",
+      "count": 1785,
+      "len": 200,
+      "topIds": [
+        80792,
+        4545,
+        1888
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "状态",
+      "key": "0",
+      "label": "全部",
+      "count": 10000,
+      "len": 200,
+      "topIds": [
+        432,
+        39169,
+        10684
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": false
+    },
+    {
+      "group": "状态",
+      "key": "1",
+      "label": "连载中",
+      "count": 10000,
+      "len": 200,
+      "topIds": [
+        432,
+        10684,
+        61512
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "状态",
+      "key": "2",
+      "label": "已完结",
+      "count": 10000,
+      "len": 200,
+      "topIds": [
+        39169,
+        64648,
+        85170
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "付费",
+      "key": "all",
+      "label": "全部",
+      "count": 10000,
+      "len": 200,
+      "topIds": [
+        432,
+        39169,
+        10684
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": false
+    },
+    {
+      "group": "付费",
+      "key": "0",
+      "label": "免费",
+      "count": 10000,
+      "len": 200,
+      "topIds": [
+        432,
+        39169,
+        10684
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": false
+    },
+    {
+      "group": "付费",
+      "key": "1",
+      "label": "付费",
+      "count": 1142,
+      "len": 200,
+      "topIds": [
+        33771,
+        33991,
+        36975
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "付费",
+      "key": "2",
+      "label": "VIP免费",
+      "count": 4,
+      "len": 4,
+      "topIds": [
+        36079,
+        37405,
+        35820
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "all",
+      "label": "全部",
+      "count": 10000,
+      "len": 200,
+      "topIds": [
+        432,
+        39169,
+        10684
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": false
+    },
+    {
+      "group": "首字母",
+      "key": "A",
+      "label": "A",
+      "count": 870,
+      "len": 200,
+      "topIds": [
+        60,
+        98987,
+        13915
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "B",
+      "label": "B",
+      "count": 2633,
+      "len": 200,
+      "topIds": [
+        81521,
+        64648,
+        85170
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "C",
+      "label": "C",
+      "count": 2500,
+      "len": 200,
+      "topIds": [
+        57165,
+        79187,
+        71900
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "D",
+      "label": "D",
+      "count": 2173,
+      "len": 200,
+      "topIds": [
+        77643,
+        17321,
+        73438
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "E",
+      "label": "E",
+      "count": 369,
+      "len": 200,
+      "topIds": [
+        76833,
+        92819,
+        88850
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "F",
+      "label": "F",
+      "count": 1024,
+      "len": 200,
+      "topIds": [
+        2204,
+        75707,
+        69929
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "G",
+      "label": "G",
+      "count": 1518,
+      "len": 200,
+      "topIds": [
+        18071,
+        61292,
+        75869
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "H",
+      "label": "H",
+      "count": 2298,
+      "len": 200,
+      "topIds": [
+        432,
+        73225,
+        444
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "I",
+      "label": "I",
+      "count": 109,
+      "len": 109,
+      "topIds": [
+        67421,
+        15705,
+        80621
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "J",
+      "label": "J",
+      "count": 2186,
+      "len": 200,
+      "topIds": [
+        99232,
+        61597,
+        1442
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "K",
+      "label": "K",
+      "count": 669,
+      "len": 200,
+      "topIds": [
+        84928,
+        99753,
+        76832
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "L",
+      "label": "L",
+      "count": 2426,
+      "len": 200,
+      "topIds": [
+        84985,
+        68059,
+        78555
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "M",
+      "label": "M",
+      "count": 2742,
+      "len": 200,
+      "topIds": [
+        86498,
+        84948,
+        92839
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "N",
+      "label": "N",
+      "count": 1133,
+      "len": 200,
+      "topIds": [
+        63183,
+        52304,
+        36975
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "O",
+      "label": "O",
+      "count": 152,
+      "len": 152,
+      "topIds": [
+        23780,
+        42594,
+        100429
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "P",
+      "label": "P",
+      "count": 555,
+      "len": 200,
+      "topIds": [
+        56494,
+        44329,
+        86011
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "Q",
+      "label": "Q",
+      "count": 1383,
+      "len": 200,
+      "topIds": [
+        39169,
+        52149,
+        67175
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "R",
+      "label": "R",
+      "count": 829,
+      "len": 200,
+      "topIds": [
+        82934,
+        93366,
+        64229
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "S",
+      "label": "S",
+      "count": 3604,
+      "len": 200,
+      "topIds": [
+        33991,
+        65505,
+        79
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "T",
+      "label": "T",
+      "count": 1656,
+      "len": 200,
+      "topIds": [
+        67879,
+        20734,
+        65834
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "U",
+      "label": "U",
+      "count": 54,
+      "len": 54,
+      "topIds": [
+        65909,
+        94492,
+        18344
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "V",
+      "label": "V",
+      "count": 50,
+      "len": 50,
+      "topIds": [
+        9425,
+        6551,
+        2337
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "W",
+      "label": "W",
+      "count": 2654,
+      "len": 200,
+      "topIds": [
+        6746,
+        72048,
+        63635
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "X",
+      "label": "X",
+      "count": 2955,
+      "len": 200,
+      "topIds": [
+        61512,
+        2305,
+        47061
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "Y",
+      "label": "Y",
+      "count": 3224,
+      "len": 200,
+      "topIds": [
+        10684,
+        39083,
+        33771
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "Z",
+      "label": "Z",
+      "count": 2720,
+      "len": 200,
+      "topIds": [
+        74167,
+        59383,
+        87976
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "0",
+      "label": "0",
+      "count": 10,
+      "len": 10,
+      "topIds": [
+        46052,
+        86272,
+        90210
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "1",
+      "label": "1",
+      "count": 117,
+      "len": 117,
+      "topIds": [
+        9441,
+        84124,
+        58505
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "2",
+      "label": "2",
+      "count": 67,
+      "len": 67,
+      "topIds": [
+        22675,
+        96252,
+        96464
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "3",
+      "label": "3",
+      "count": 46,
+      "len": 46,
+      "topIds": [
+        98217,
+        6974,
+        84334
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "4",
+      "label": "4",
+      "count": 19,
+      "len": 19,
+      "topIds": [
+        46779,
+        18103,
+        39778
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "5",
+      "label": "5",
+      "count": 17,
+      "len": 17,
+      "topIds": [
+        5669,
+        63347,
+        86646
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "6",
+      "label": "6",
+      "count": 6,
+      "len": 6,
+      "topIds": [
+        1213,
+        21796,
+        21289
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "7",
+      "label": "7",
+      "count": 16,
+      "len": 16,
+      "topIds": [
+        89555,
+        8168,
+        15970
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "8",
+      "label": "8",
+      "count": 18,
+      "len": 18,
+      "topIds": [
+        83912,
+        84337,
+        8274
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    },
+    {
+      "group": "首字母",
+      "key": "9",
+      "label": "9",
+      "count": 12,
+      "len": 12,
+      "topIds": [
+        84275,
+        73039,
+        35410
+      ],
+      "firstHasCover": true,
+      "changedFromBaseline": true
+    }
+  ]
+}

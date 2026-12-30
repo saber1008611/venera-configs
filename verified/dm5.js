@@ -1,5 +1,16 @@
 // 动漫屋 (m.dm5.com / www.dm5.com) Venera 漫画源
-// 版本: 7.0.3
+// 版本: 7.1.1
+// v7.1.1：官方已下架的漫画（如海贼王、一拳超人）仍保留在列表接口和详情路由中，
+//   但详情页与章节页只返回「不再提供在线阅读」提示。现在明确报出官方下架，
+//   不再把这类页面误显示为「没有章节」或「未找到章节图片」。
+//   取证见 docs/learning/dm5_chapters_20261230/REPORT.md。
+// v7.1.0：发现页改为官方 dm5.ashx 多页列表，新增完整筛选与三种排序：
+//   排序、题材、地区、受众、状态、付费、首字母；分类页也提供对应筛选项。
+//   选项 key 使用接口实际参数（排序 10/2/18、题材/地区/受众/状态数字 ID 等）；
+//   “全部”在付费/首字母中使用 all 哨兵，提交时分别还原为 pay=-1 / char=""。
+//   列表每页 200 条（服务端实测上限）；接口 Count 在 10000 封顶时用二分探测
+//   实际末页并缓存总数，maxPage 按真实总数计算，不再把 143/50 当成全部结果。
+//   详见 docs/learning/dm5_filters_20261230/REPORT.md。
 // v7.0.3 修复：部分漫画「下一章」跳成上一章。站点详情页章节列表顺序**因漫画而异**，
 //   实测抽样 30 部里有 5 部是倒序（最新话在前），而 Venera 的「下一章」= 列表下标 +1，
 //   于是倒序漫画点下一章会回到上一话。现仅在检测到主序列倒序时才重排
@@ -26,7 +37,7 @@ class DM5 extends ComicSource {
 
     key = "dm5";
 
-    version = "7.0.3";
+    version = "7.1.1";
 
     minAppVersion = "1.6.0";
 
@@ -487,6 +498,14 @@ class DM5 extends ComicSource {
         return ordered;
     }
 
+    // 官方对已撤下在线阅读的漫画只显示下架提示。移动版把提示留在 HTML 注释里，
+    // 桌面版则是正常节点，因此直接检查原始 HTML，不能只读取渲染后的正文。
+    isUnavailable(html) {
+        return /动漫屋已不再提供[\s\S]{0,240}?在线阅读/.test(
+            String(html || "")
+        );
+    }
+
     // ==================================================
     // DM5 P.A.C.K.E.R. 解包
     // ==================================================
@@ -735,100 +754,23 @@ class DM5 extends ComicSource {
 
     explore = [
         {
+            // 沿用旧标题，保留用户已有的发现页栏目设置。
             title: "动漫屋",
 
-            type: "singlePageWithMultiPart",
+            type: "multiPageComicList",
 
-            load: async () => {
-                const res = await Network.get(
-                    this.baseUrl + "/",
-                    this.headers
-                );
+            optionList: DM5.dm5FilterGroups.map((g) => ({
+                label: g.label,
+                type: "select",
+                default: g.fallback,
+                options: g.options.map((o) => o[0] + "-" + o[1])
+            })),
 
-                if (res.status !== 200) {
-                    throw "Invalid status code: " +
-                        res.status;
-                }
-
-                const document = new HtmlDocument(
-                    res.body
-                );
-
-                const comics = [];
-
-                const seen = new Set();
-
-                for (
-                    const a of document.querySelectorAll("a")
-                ) {
-                    const href =
-                        a.attributes["href"] || "";
-
-                    if (!this.isComicUrl(href)) {
-                        continue;
-                    }
-
-                    const id = this.getComicId(
-                        href
-                    );
-
-                    if (
-                        !id ||
-                        seen.has(id)
-                    ) {
-                        continue;
-                    }
-
-                    const img = a.querySelector(
-                        "img"
-                    );
-
-                    let title = this.cleanText(
-                        a.text
-                    );
-
-                    if (
-                        !title &&
-                        img
-                    ) {
-                        title = this.cleanText(
-                            img.attributes["alt"] || ""
-                        );
-                    }
-
-                    // 竖版封面卡片既没有文本也没有 img.alt，标题只放在 <a title>
-                    if (!title) {
-                        title = this.cleanText(
-                            a.attributes["title"] || ""
-                        );
-                    }
-
-                    if (!title) {
-                        continue;
-                    }
-
-                    // 只接受真正的竖版封面：横版宣传图/首页横幅/站点图标一律跳过
-                    const cover = this.pickCover(a);
-
-                    // 注意：必须在确认有封面之后才标记 seen。
-                    // 同一本漫画可能同时出现在「横版缩略图」模块和「竖版封面」模块里，
-                    // 若提前标记 seen，后面那条带正确封面的记录会被去重掉（实测少 10 本）。
-                    if (!cover) {
-                        continue;
-                    }
-
-                    seen.add(id);
-
-                    comics.push({
-                        id: String(id),
-                        title: String(title),
-                        cover: String(cover)
-                    });
-                }
-
-                return {
-                    "最新漫画": comics
-                };
+            // VeneraX 会把选中的 key 同时作为位置数组 options 和按 label 索引的
+            // filters 传入；两种都接受，并统一按白名单归一化。
+            load: async (page, options, filters) => {
+                const picked = this.resolveFilters(options, filters);
+                return await this.loadFilteredList(picked, page);
             }
         }
     ];
@@ -979,16 +921,86 @@ class DM5 extends ComicSource {
     //   付费 pay  ：免费0 付费1 VIP免费2
     // 实测组合：tag+st+s+p ✓、area+group+st+s+p ✓、tag+group+st+s+p ✓、tag+pay+st+p ✓；
     // 但 **题材与地区不能同时用**（/manhua-list-tag31-area35/ 实测 404）。
+    // 顺序与官网筛选栏一致；第二列仍是分类页使用的 path 参数。
     static dm5Tags = [
-        ["校园", "tag1"], ["冒险", "tag2"], ["历史", "tag4"], ["后宫", "tag8"],
-        ["战争", "tag12"], ["奇幻", "tag14"], ["魔法", "tag15"], ["悬疑", "tag17"],
-        ["神鬼", "tag20"], ["科幻", "tag25"], ["恋爱", "tag26"], ["同人", "tag30"],
-        ["热血", "tag31"], ["推理", "tag33"], ["运动", "tag34"], ["绅士", "tag36"],
-        ["搞笑", "tag37"], ["机甲", "tag40"]
+        ["热血", "tag31"], ["恋爱", "tag26"], ["校园", "tag1"], ["冒险", "tag2"],
+        ["后宫", "tag8"], ["科幻", "tag25"], ["战争", "tag12"], ["悬疑", "tag17"],
+        ["推理", "tag33"], ["搞笑", "tag37"], ["奇幻", "tag14"], ["魔法", "tag15"],
+        ["神鬼", "tag20"], ["历史", "tag4"], ["同人", "tag30"], ["运动", "tag34"],
+        ["绅士", "tag36"], ["机甲", "tag40"]
     ];
     static dm5Areas = [["港台", "area35"], ["日韩", "area36"], ["大陆", "area37"], ["欧美", "area52"]];
     static dm5Groups = [["少年向", "group1"], ["少女向", "group2"], ["青年向", "group3"]];
     static dm5Status = [["连载中", "st1"], ["已完结", "st2"]];
+
+    // 每页 200 条是 dm5.ashx 实测上限；pagesize 超过 200 仍只返回 200 条。
+    static dm5PageSize = 200;
+    static dm5TotalCacheMs = 30 * 60 * 1000;
+
+    // 发现页筛选（顺序即 filters/options 的位置顺序）。
+    // 除 all（付费、首字母的“全部”哨兵）外，key 都是 POST 给 dm5.ashx 的原值。
+    static dm5FilterGroups = [
+        {
+            label: "排序", key: "sort", fallback: "10",
+            options: [["10", "人气最旺"], ["2", "最近更新"], ["18", "最新上架"]]
+        },
+        {
+            label: "题材", key: "tagid", fallback: "0",
+            options: [
+                ["0", "全部"], ["31", "热血"], ["26", "恋爱"], ["1", "校园"],
+                ["2", "冒险"], ["8", "后宫"], ["25", "科幻"], ["12", "战争"],
+                ["17", "悬疑"], ["33", "推理"], ["37", "搞笑"], ["14", "奇幻"],
+                ["15", "魔法"], ["20", "神鬼"], ["4", "历史"], ["30", "同人"],
+                ["34", "运动"], ["36", "绅士"], ["40", "机甲"]
+            ]
+        },
+        {
+            label: "地区", key: "areaid", fallback: "0",
+            options: [["0", "全部"], ["35", "港台"], ["36", "日韩"], ["37", "大陆"], ["52", "欧美"]]
+        },
+        {
+            label: "受众", key: "usergroup", fallback: "0",
+            options: [["0", "全部"], ["1", "少年向"], ["2", "少女向"], ["3", "青年向"]]
+        },
+        {
+            label: "状态", key: "status", fallback: "0",
+            options: [["0", "全部"], ["1", "连载中"], ["2", "已完结"]]
+        },
+        {
+            label: "付费", key: "pay", fallback: "all",
+            options: [["all", "全部"], ["0", "免费"], ["1", "付费"], ["2", "VIP免费"]]
+        },
+        {
+            label: "首字母", key: "char", fallback: "all",
+            options: [
+                ["all", "全部"],
+                ["A", "A"], ["B", "B"], ["C", "C"], ["D", "D"], ["E", "E"],
+                ["F", "F"], ["G", "G"], ["H", "H"], ["I", "I"], ["J", "J"],
+                ["K", "K"], ["L", "L"], ["M", "M"], ["N", "N"], ["O", "O"],
+                ["P", "P"], ["Q", "Q"], ["R", "R"], ["S", "S"], ["T", "T"],
+                ["U", "U"], ["V", "V"], ["W", "W"], ["X", "X"], ["Y", "Y"],
+                ["Z", "Z"], ["0", "0"], ["1", "1"], ["2", "2"], ["3", "3"],
+                ["4", "4"], ["5", "5"], ["6", "6"], ["7", "7"], ["8", "8"],
+                ["9", "9"]
+            ]
+        }
+    ];
+
+    // 分类页固定了某个分类后，隐藏该维度自己的下拉框；其余筛选继续可用。
+    // showWhen 比对的是 VeneraX 传入的 category 显示名（不是 param）。
+    static dm5CategoryShowWhen(label) {
+        const names = ["全部"];
+        DM5.dm5Tags.forEach((e) => names.push(e[0]));
+        DM5.dm5Areas.forEach((e) => names.push(e[0]));
+        DM5.dm5Groups.forEach((e) => names.push(e[0]));
+        DM5.dm5Status.forEach((e) => names.push(e[0]));
+        let hidden = [];
+        if (label === "题材") hidden = DM5.dm5Tags.map((e) => e[0]);
+        if (label === "地区") hidden = DM5.dm5Areas.map((e) => e[0]);
+        if (label === "受众") hidden = DM5.dm5Groups.map((e) => e[0]);
+        if (label === "状态") hidden = DM5.dm5Status.map((e) => e[0]);
+        return names.filter((name) => hidden.indexOf(name) < 0);
+    }
 
     category = {
         title: "动漫屋",
@@ -1025,137 +1037,285 @@ class DM5 extends ComicSource {
         enableRankingPage: false
     };
 
+    // ==================================================
+    // 官方 dm5.ashx 多页列表（v7.1.0）
+    // ==================================================
+
+    _normalizeFilter(group, raw) {
+        if (raw === undefined || raw === null || raw === "") {
+            return group.fallback;
+        }
+        const value = String(raw).trim();
+        for (const opt of group.options) {
+            if (value === opt[0] || value === opt[1] || value === opt[0] + "-" + opt[1]) {
+                return opt[0];
+            }
+        }
+        // 兼容 7.0.x 已保存的旧选项 key（s10 / pay0 / tag31 / st1 …）。
+        if (group.key === "pay" && (value === "x" || /^payx(?:-|$)/i.test(value))) {
+            return "all";
+        }
+        const prefixes = {
+            sort: "s", tagid: "tag", areaid: "area",
+            usergroup: "group", status: "st", pay: "pay"
+        };
+        const prefix = prefixes[group.key];
+        if (prefix) {
+            const m = value.match(new RegExp("^" + prefix + "(\\d+)(?:-|$)", "i"));
+            if (m) {
+                for (const opt of group.options) {
+                    if (m[1] === opt[0]) return opt[0];
+                }
+            }
+        }
+        return group.fallback;
+    }
+
+    resolveFilters(options, filters) {
+        const picked = {};
+        DM5.dm5FilterGroups.forEach((g) => {
+            picked[g.label] = g.fallback;
+        });
+        DM5.dm5FilterGroups.forEach((g, i) => {
+            let raw;
+            if (filters && typeof filters === "object" &&
+                filters[g.label] !== undefined && filters[g.label] !== null) {
+                raw = filters[g.label];
+            } else if (Array.isArray(options)) {
+                raw = options[i];
+            } else if (options && typeof options === "object") {
+                raw = options[g.label];
+            }
+            if (raw !== undefined && raw !== null) {
+                picked[g.label] = this._normalizeFilter(g, raw);
+            }
+        });
+        return picked;
+    }
+
+    _categoryGroups(category) {
+        const name = String(category || "");
+        return DM5.dm5FilterGroups.filter((g) =>
+            DM5.dm5CategoryShowWhen(g.label).indexOf(name) >= 0
+        );
+    }
+
+    _fixedCategoryFilter(category, param) {
+        const seg = String(param || "").trim().replace(/^-+/, "");
+        const m = seg.match(/^(tag|area|group|st)(\d+)$/i);
+        if (m) {
+            const kind = m[1].toLowerCase();
+            const labels = { tag: "题材", area: "地区", group: "受众", st: "状态" };
+            return { label: labels[kind], value: m[2] };
+        }
+        // 兼容只传 category 显示名的调用。
+        const name = String(category || "").trim();
+        let hit = DM5.dm5Tags.find((e) => e[0] === name);
+        if (hit) return { label: "题材", value: hit[1].replace(/^tag/, "") };
+        hit = DM5.dm5Areas.find((e) => e[0] === name);
+        if (hit) return { label: "地区", value: hit[1].replace(/^area/, "") };
+        hit = DM5.dm5Groups.find((e) => e[0] === name);
+        if (hit) return { label: "受众", value: hit[1].replace(/^group/, "") };
+        hit = DM5.dm5Status.find((e) => e[0] === name);
+        if (hit) return { label: "状态", value: hit[1].replace(/^st/, "") };
+        return null;
+    }
+
+    _buildListParams(picked, page) {
+        const numberOr = (value, fallback) => {
+            const n = Number(value);
+            return Number.isFinite(n) ? n : fallback;
+        };
+        return {
+            action: "getclasscomics",
+            pagesize: DM5.dm5PageSize,
+            pageindex: Math.max(1, Math.floor(numberOr(page, 1))),
+            tagid: numberOr(picked["题材"], 0),
+            areaid: numberOr(picked["地区"], 0),
+            status: numberOr(picked["状态"], 0),
+            usergroup: numberOr(picked["受众"], 0),
+            // 这两个“全部”在界面中用 all 哨兵，提交时还原成官方接口值。
+            pay: picked["付费"] === "all" ? -1 : numberOr(picked["付费"], -1),
+            char: picked["首字母"] === "all" ? "" : String(picked["首字母"] || ""),
+            sort: numberOr(picked["排序"], 10),
+            iscopyright: 0
+        };
+    }
+
+    async _postList(params) {
+        this._dm5Nonce = (this._dm5Nonce || 0) + 1;
+        const url = this.baseUrl + "/dm5.ashx?d=" + Date.now() + "&r=" + this._dm5Nonce;
+        const headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
+            "Referer": this.baseUrl + "/manhua-list/",
+            "Accept": "application/json, text/javascript, */*; q=0.01",
+            "X-Requested-With": "XMLHttpRequest",
+            "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"
+        };
+        let body = "";
+        for (const key of Object.keys(params)) {
+            if (body) body += "&";
+            body += encodeURIComponent(key) + "=" + encodeURIComponent(String(params[key]));
+        }
+        const res = await Network.post(url, headers, body);
+        if (res.status !== 200) {
+            throw "加载分类失败: " + res.status;
+        }
+        let data;
+        try {
+            data = JSON.parse(res.body);
+        } catch (e) {
+            throw "加载分类失败: 返回数据不是 JSON";
+        }
+        if (!data || typeof data !== "object") {
+            throw "加载分类失败: 返回数据格式异常";
+        }
+        return data;
+    }
+
+    _mapApiComics(items) {
+        const comics = [];
+        const seen = new Set();
+        for (const raw of items) {
+            if (!raw || typeof raw !== "object") continue;
+            const key = this.cleanText(raw.UrlKey || "");
+            let id = /^manhua-[^/]+$/i.test(key) ? key : "";
+            if (!id && raw.ID !== undefined && raw.ID !== null) {
+                const numeric = this.cleanText(String(raw.ID));
+                if (numeric) id = "m" + numeric;
+            }
+            if (!id || seen.has(id)) continue;
+            let title = this.cleanText(raw.Title || "");
+            if (!title) title = "漫画 " + String(raw.ID || id);
+            // ShowPicUrlB 是官网列表使用的竖版封面，ShowConver 只作兜底。
+            const cover = this.toAbsoluteUrl(raw.ShowPicUrlB || raw.ShowConver || "");
+            seen.add(id);
+            comics.push({ id: String(id), title: String(title), cover: String(cover) });
+        }
+        return comics;
+    }
+
+    _totalCacheKey(params) {
+        // 排序不改变命中总数，因此切换排序时可以复用同一个总数。
+        return [params.tagid, params.areaid, params.status, params.usergroup, params.pay, params.char].join("|");
+    }
+
+    async _probeTotalPage(params, page) {
+        const probe = {
+            action: "getclasscomics",
+            pagesize: DM5.dm5PageSize,
+            pageindex: page,
+            tagid: params.tagid,
+            areaid: params.areaid,
+            status: params.status,
+            usergroup: params.usergroup,
+            pay: params.pay,
+            char: params.char,
+            sort: 10,
+            iscopyright: 0
+        };
+        const data = await this._postList(probe);
+        return Array.isArray(data.UpdateComicItems) ? data.UpdateComicItems.length : 0;
+    }
+
+    async _resolveCappedTotal(params) {
+        const cache = this._dm5TotalCache || (this._dm5TotalCache = {});
+        const key = this._totalCacheKey(params);
+        const hit = cache[key];
+        if (hit && Date.now() - hit.at < DM5.dm5TotalCacheMs) return hit.total;
+
+        // Count>=10000 只说明“至少 10000 条”。每页 200 时第 50 页必定非空。
+        // 先指数扩张找到空页，再二分最后一个非空页；末页条数还原真实总数。
+        let lo = Math.max(1, Math.floor(10000 / DM5.dm5PageSize));
+        let hi = Math.max(lo + 1, 256);
+        let hiLen = await this._probeTotalPage(params, hi);
+        while (hiLen > 0) {
+            lo = hi;
+            hi *= 2;
+            hiLen = await this._probeTotalPage(params, hi);
+        }
+        let lastLen = await this._probeTotalPage(params, lo);
+        if (lastLen <= 0) {
+            throw "加载分类失败: 无法确定真实分页";
+        }
+        while (lo + 1 < hi) {
+            const mid = Math.floor((lo + hi) / 2);
+            const len = await this._probeTotalPage(params, mid);
+            if (len > 0) {
+                lo = mid;
+                lastLen = len;
+            } else {
+                hi = mid;
+            }
+        }
+        const total = (lo - 1) * DM5.dm5PageSize + lastLen;
+        cache[key] = { total: total, at: Date.now() };
+        return total;
+    }
+
+    async _resolveMaxPage(payload, params) {
+        const count = Number(payload.Count) || 0;
+        if (count > 0 && count < 10000) {
+            return Math.max(1, Math.ceil(count / DM5.dm5PageSize));
+        }
+        if (count >= 10000) {
+            const total = await this._resolveCappedTotal(params);
+            return Math.max(1, Math.ceil(total / DM5.dm5PageSize));
+        }
+        // 超范围请求返回 Count=0；若之前已量过该筛选组合，仍给出真实末页。
+        const cache = this._dm5TotalCache || {};
+        const hit = cache[this._totalCacheKey(params)];
+        if (hit) return Math.max(1, Math.ceil(hit.total / DM5.dm5PageSize));
+        return Math.max(1, Number(params.pageindex) || 1);
+    }
+
+    async loadFilteredList(picked, page) {
+        const params = this._buildListParams(picked, page);
+        const payload = await this._postList(params);
+        const items = Array.isArray(payload.UpdateComicItems) ? payload.UpdateComicItems : [];
+        const comics = this._mapApiComics(items);
+        const maxPage = await this._resolveMaxPage(payload, params);
+        return { comics: comics, maxPage: maxPage };
+    }
+
     categoryComics = {
+        // categoryComics 的选项只接受 "key-label" 字符串；分组 label 与 load 的 options key 一致。
+        // 分类页只显示当前栏目适用维度，showWhen 与 VeneraX category_comics_page 的白名单匹配。
+        optionList: DM5.dm5FilterGroups.map((g) => ({
+            label: g.label,
+            type: "select",
+            default: g.fallback,
+            options: g.options.map((o) => o[0] + "-" + o[1]),
+            showWhen: DM5.dm5CategoryShowWhen(g.label)
+        })),
+
         load: async (category, param, options, page) => {
-            const pageNum = Number(page || 1) > 0 ? Number(page || 1) : 1;
+            const picked = {};
+            DM5.dm5FilterGroups.forEach((g) => {
+                picked[g.label] = g.fallback;
+            });
 
-            // optionList 的取值形如 "s10-人氣最旺" / "x-全部"，取 "-" 前面的值，"x" 表示不加该维度
-            const optValue = (i) => {
-                const raw = options && options[i] != null ? String(options[i]) : "";
-                const v = raw.split("-")[0].trim();
-                return v === "x" ? "" : v;
-            };
-
-            // param 形如 tag31 / area35 / group1 / st1（来自 category 各 part）。
-            // 只接受这个形态，避免旧版参数（tag-rexue / hktw …）拼出 404 路径。
-            const seg = String(param || "").trim().replace(/^-+/, "");
-            let path = "manhua-list";
-            if (/^(?:tag|area|group|st)\d+$/.test(seg)) {
-                path += "-" + seg;
-            }
-
-            const sortOpt = optValue(0);
-            if (sortOpt && sortOpt !== "s10") path += "-" + sortOpt;
-            const payOpt = optValue(1);
-            if (payOpt && /^pay\d+$/.test(payOpt)) path += "-" + payOpt;
-            
-            // 加上页码
-            if (pageNum > 1) {
-                path += "-p" + pageNum;
-            }
-
-            const url = this.baseUrl + "/" + path + "/";
-
-            const res = await Network.get(
-                url,
-                this.headers
-            );
-
-            if (res.status !== 200) {
-                throw "加载分类失败: " + res.status;
-            }
-
-            const document = new HtmlDocument(res.body);
-            const comics = [];
-            const seen = new Set();
-
-            // 提取列表中的漫画
-            // 动漫屋移动端列表通常使用 .manga-list-2 li
-            const listItems = document.querySelectorAll(".manga-list-2 li, .manga-list li, .book-list li");
-            
-            if (listItems.length > 0) {
-                for (const item of listItems) {
-                    const a = item.querySelector("a");
-                    if (!a) continue;
-
-                    const href = a.attributes["href"] || "";
-                    if (!this.isComicUrl(href)) continue;
-
-                    const id = this.getComicId(href);
-                    if (!id || seen.has(id)) continue;
-
-                    const img = item.querySelector("img");
-                    let title = this.cleanText(item.querySelector(".title, .book-list-info-title, .manga-list-2-title")?.text || a.text);
-                    
-                    if (!title && img) {
-                        title = this.cleanText(img.attributes["alt"] || "");
-                    }
-                    if (!title) {
-                        title = this.cleanText(a.attributes["title"] || "");
-                    }
-                    if (!title) title = "漫画 " + id;
-
-                    // 只接受真正的竖版封面
-                    const cover = this.pickCover(a);
-                    seen.add(id);
-
-                    comics.push({
-                        id: String(id),
-                        title: String(title),
-                        cover: this.toAbsoluteUrl(cover)
-                    });
+            // 分类页的 options 是“当前可见分组”的 keys 数组，不是全量数组。
+            const groups = this._categoryGroups(category);
+            groups.forEach((g, i) => {
+                let raw;
+                if (Array.isArray(options)) {
+                    raw = options[i];
+                } else if (options && typeof options === "object") {
+                    raw = options[g.label];
                 }
-            }
-
-            // 如果精准提取失败，回退到全局链接扫描
-            if (comics.length === 0) {
-                for (const a of document.querySelectorAll("a")) {
-                    const href = a.attributes["href"] || "";
-                    if (!this.isComicUrl(href)) continue;
-
-                    const id = this.getComicId(href);
-                    if (!id || seen.has(id)) continue;
-
-                    const img = a.querySelector("img");
-                    let title = this.cleanText(a.text);
-                    if (!title && img) {
-                        title = this.cleanText(img.attributes["alt"] || "");
-                    }
-                    if (!title) {
-                        title = this.cleanText(a.attributes["title"] || "");
-                    }
-                    if (!title) title = "漫画 " + id;
-
-                    // 只接受真正的竖版封面
-                    const cover = this.pickCover(a);
-                    seen.add(id);
-
-                    comics.push({
-                        id: String(id),
-                        title: String(title),
-                        cover: this.toAbsoluteUrl(cover)
-                    });
+                if (raw !== undefined && raw !== null) {
+                    picked[g.label] = this._normalizeFilter(g, raw);
                 }
+            });
+
+            // 栏目入口（tag31 / area36 / group1 / st1 …）优先于同名的通用筛选项。
+            const fixed = this._fixedCategoryFilter(category, param);
+            if (fixed) {
+                picked[fixed.label] = fixed.value;
             }
-
-            return {
-                comics: comics,
-
-                // 站点不公开总页数（移动页没有分页控件，PC 分页器也是窗口式只显示到第 10 页），
-                // 因此用页面自带的 pagesize 与「本页是否满页」判断是否还有下一页：
-                // 满页 => 可能还有；不满页或空 => 已到末页。
-                maxPage: (() => {
-                    const pageSize = Number((String(res.body).match(/var pagesize = "(\d+)"/) || [])[1]) || 0;
-                    return pageSize > 0 && comics.length >= pageSize ? pageNum + 1 : pageNum;
-                })()
-            };
-        },
-
-        optionList: [
-            // 官方格式：每个选项用 "-" 分隔「值-显示文本」
-            { options: ["s10-人氣最旺", "s2-最近更新", "s18-最新上架"] },
-            { options: ["x-全部", "pay0-免費", "pay1-付費", "pay2-VIP免費"] }
-        ]
+            return await this.loadFilteredList(picked, page);
+        }
     };
 
     // ==================================================
@@ -1208,6 +1368,12 @@ class DM5 extends ComicSource {
                 title =
                     "漫画 " +
                     comicId;
+            }
+
+            if (this.isUnavailable(res.body)) {
+                throw "动漫屋已不再提供《" +
+                    title +
+                    "》的在线阅读（官方下架）";
             }
 
             let cover = "";
@@ -1447,6 +1613,10 @@ class DM5 extends ComicSource {
 
             const html =
                 res.body;
+
+            if (this.isUnavailable(html)) {
+                throw "动漫屋已不再提供该章节的在线阅读（官方下架）";
+            }
 
             // 第一步：解包
             const decoded =

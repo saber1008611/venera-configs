@@ -1,0 +1,78 @@
+[
+  {
+    "label": "tag1",
+    "page": 48,
+    "status": 200,
+    "count": 3313,
+    "len": 23,
+    "first": "知毒而上",
+    "last": "放学后的kiss",
+    "ids": "71401..100771"
+  },
+  {
+    "label": "tag1",
+    "page": 49,
+    "status": 200,
+    "count": 0,
+    "len": 0,
+    "ids": ""
+  },
+  {
+    "label": "default",
+    "page": 500,
+    "status": 200,
+    "count": 10000,
+    "len": 70,
+    "first": "勇气爆发BANG BRAVERN MECHANIC & WORLD COMPLETE BOOK",
+    "last": "黑金丝雀：未竟之事",
+    "ids": "89031..73606"
+  },
+  {
+    "label": "default",
+    "page": 1000,
+    "status": 200,
+    "count": 0,
+    "len": 0,
+    "ids": ""
+  },
+  {
+    "label": "default",
+    "page": 2000,
+    "status": 200,
+    "count": 0,
+    "len": 0,
+    "ids": ""
+  },
+  {
+    "label": "default",
+    "page": 5000,
+    "status": 200,
+    "count": 0,
+    "len": 0,
+    "ids": ""
+  },
+  {
+    "label": "default",
+    "page": 10000,
+    "status": 200,
+    "count": 0,
+    "len": 0,
+    "ids": ""
+  },
+  {
+    "label": "default",
+    "page": 20000,
+    "status": 200,
+    "count": 0,
+    "len": 0,
+    "ids": ""
+  },
+  {
+    "label": "default",
+    "page": 50000,
+    "status": 200,
+    "count": 0,
+    "len": 0,
+    "ids": ""
+  }
+]

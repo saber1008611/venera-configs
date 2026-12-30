@@ -1,0 +1,341 @@
+PASS source version 7.1.1 "7.1.1"
+PASS 7 filter groups in fixed order ["排序","题材","地区","受众","状态","付费","首字母"]
+PASS explore is multiPageComicList
+PASS explore exposes 7 select groups
+PASS category exposes 7 string option groups
+PASS option keys/default round-trip: 排序 {"count":3,"fallback":"10","first":"10"}
+PASS option keys/default round-trip: 题材 {"count":19,"fallback":"0","first":"0"}
+PASS option keys/default round-trip: 地区 {"count":5,"fallback":"0","first":"0"}
+PASS option keys/default round-trip: 受众 {"count":4,"fallback":"0","first":"0"}
+PASS option keys/default round-trip: 状态 {"count":3,"fallback":"0","first":"0"}
+PASS option keys/default round-trip: 付费 {"count":4,"fallback":"all","first":"all"}
+PASS option keys/default round-trip: 首字母 {"count":37,"fallback":"all","first":"all"}
+PASS all official filter choices present [3,19,5,4,3,4,37]
+PASS showWhen 全部 / 排序 {"param":""}
+PASS showWhen 全部 / 题材 {"param":""}
+PASS showWhen 全部 / 地区 {"param":""}
+PASS showWhen 全部 / 受众 {"param":""}
+PASS showWhen 全部 / 状态 {"param":""}
+PASS showWhen 全部 / 付费 {"param":""}
+PASS showWhen 全部 / 首字母 {"param":""}
+PASS showWhen 热血 / 排序 {"param":"tag31"}
+PASS showWhen 热血 / 题材 {"param":"tag31"}
+PASS showWhen 热血 / 地区 {"param":"tag31"}
+PASS showWhen 热血 / 受众 {"param":"tag31"}
+PASS showWhen 热血 / 状态 {"param":"tag31"}
+PASS showWhen 热血 / 付费 {"param":"tag31"}
+PASS showWhen 热血 / 首字母 {"param":"tag31"}
+PASS showWhen 恋爱 / 排序 {"param":"tag26"}
+PASS showWhen 恋爱 / 题材 {"param":"tag26"}
+PASS showWhen 恋爱 / 地区 {"param":"tag26"}
+PASS showWhen 恋爱 / 受众 {"param":"tag26"}
+PASS showWhen 恋爱 / 状态 {"param":"tag26"}
+PASS showWhen 恋爱 / 付费 {"param":"tag26"}
+PASS showWhen 恋爱 / 首字母 {"param":"tag26"}
+PASS showWhen 校园 / 排序 {"param":"tag1"}
+PASS showWhen 校园 / 题材 {"param":"tag1"}
+PASS showWhen 校园 / 地区 {"param":"tag1"}
+PASS showWhen 校园 / 受众 {"param":"tag1"}
+PASS showWhen 校园 / 状态 {"param":"tag1"}
+PASS showWhen 校园 / 付费 {"param":"tag1"}
+PASS showWhen 校园 / 首字母 {"param":"tag1"}
+PASS showWhen 冒险 / 排序 {"param":"tag2"}
+PASS showWhen 冒险 / 题材 {"param":"tag2"}
+PASS showWhen 冒险 / 地区 {"param":"tag2"}
+PASS showWhen 冒险 / 受众 {"param":"tag2"}
+PASS showWhen 冒险 / 状态 {"param":"tag2"}
+PASS showWhen 冒险 / 付费 {"param":"tag2"}
+PASS showWhen 冒险 / 首字母 {"param":"tag2"}
+PASS showWhen 后宫 / 排序 {"param":"tag8"}
+PASS showWhen 后宫 / 题材 {"param":"tag8"}
+PASS showWhen 后宫 / 地区 {"param":"tag8"}
+PASS showWhen 后宫 / 受众 {"param":"tag8"}
+PASS showWhen 后宫 / 状态 {"param":"tag8"}
+PASS showWhen 后宫 / 付费 {"param":"tag8"}
+PASS showWhen 后宫 / 首字母 {"param":"tag8"}
+PASS showWhen 科幻 / 排序 {"param":"tag25"}
+PASS showWhen 科幻 / 题材 {"param":"tag25"}
+PASS showWhen 科幻 / 地区 {"param":"tag25"}
+PASS showWhen 科幻 / 受众 {"param":"tag25"}
+PASS showWhen 科幻 / 状态 {"param":"tag25"}
+PASS showWhen 科幻 / 付费 {"param":"tag25"}
+PASS showWhen 科幻 / 首字母 {"param":"tag25"}
+PASS showWhen 战争 / 排序 {"param":"tag12"}
+PASS showWhen 战争 / 题材 {"param":"tag12"}
+PASS showWhen 战争 / 地区 {"param":"tag12"}
+PASS showWhen 战争 / 受众 {"param":"tag12"}
+PASS showWhen 战争 / 状态 {"param":"tag12"}
+PASS showWhen 战争 / 付费 {"param":"tag12"}
+PASS showWhen 战争 / 首字母 {"param":"tag12"}
+PASS showWhen 悬疑 / 排序 {"param":"tag17"}
+PASS showWhen 悬疑 / 题材 {"param":"tag17"}
+PASS showWhen 悬疑 / 地区 {"param":"tag17"}
+PASS showWhen 悬疑 / 受众 {"param":"tag17"}
+PASS showWhen 悬疑 / 状态 {"param":"tag17"}
+PASS showWhen 悬疑 / 付费 {"param":"tag17"}
+PASS showWhen 悬疑 / 首字母 {"param":"tag17"}
+PASS showWhen 推理 / 排序 {"param":"tag33"}
+PASS showWhen 推理 / 题材 {"param":"tag33"}
+PASS showWhen 推理 / 地区 {"param":"tag33"}
+PASS showWhen 推理 / 受众 {"param":"tag33"}
+PASS showWhen 推理 / 状态 {"param":"tag33"}
+PASS showWhen 推理 / 付费 {"param":"tag33"}
+PASS showWhen 推理 / 首字母 {"param":"tag33"}
+PASS showWhen 搞笑 / 排序 {"param":"tag37"}
+PASS showWhen 搞笑 / 题材 {"param":"tag37"}
+PASS showWhen 搞笑 / 地区 {"param":"tag37"}
+PASS showWhen 搞笑 / 受众 {"param":"tag37"}
+PASS showWhen 搞笑 / 状态 {"param":"tag37"}
+PASS showWhen 搞笑 / 付费 {"param":"tag37"}
+PASS showWhen 搞笑 / 首字母 {"param":"tag37"}
+PASS showWhen 奇幻 / 排序 {"param":"tag14"}
+PASS showWhen 奇幻 / 题材 {"param":"tag14"}
+PASS showWhen 奇幻 / 地区 {"param":"tag14"}
+PASS showWhen 奇幻 / 受众 {"param":"tag14"}
+PASS showWhen 奇幻 / 状态 {"param":"tag14"}
+PASS showWhen 奇幻 / 付费 {"param":"tag14"}
+PASS showWhen 奇幻 / 首字母 {"param":"tag14"}
+PASS showWhen 魔法 / 排序 {"param":"tag15"}
+PASS showWhen 魔法 / 题材 {"param":"tag15"}
+PASS showWhen 魔法 / 地区 {"param":"tag15"}
+PASS showWhen 魔法 / 受众 {"param":"tag15"}
+PASS showWhen 魔法 / 状态 {"param":"tag15"}
+PASS showWhen 魔法 / 付费 {"param":"tag15"}
+PASS showWhen 魔法 / 首字母 {"param":"tag15"}
+PASS showWhen 神鬼 / 排序 {"param":"tag20"}
+PASS showWhen 神鬼 / 题材 {"param":"tag20"}
+PASS showWhen 神鬼 / 地区 {"param":"tag20"}
+PASS showWhen 神鬼 / 受众 {"param":"tag20"}
+PASS showWhen 神鬼 / 状态 {"param":"tag20"}
+PASS showWhen 神鬼 / 付费 {"param":"tag20"}
+PASS showWhen 神鬼 / 首字母 {"param":"tag20"}
+PASS showWhen 历史 / 排序 {"param":"tag4"}
+PASS showWhen 历史 / 题材 {"param":"tag4"}
+PASS showWhen 历史 / 地区 {"param":"tag4"}
+PASS showWhen 历史 / 受众 {"param":"tag4"}
+PASS showWhen 历史 / 状态 {"param":"tag4"}
+PASS showWhen 历史 / 付费 {"param":"tag4"}
+PASS showWhen 历史 / 首字母 {"param":"tag4"}
+PASS showWhen 同人 / 排序 {"param":"tag30"}
+PASS showWhen 同人 / 题材 {"param":"tag30"}
+PASS showWhen 同人 / 地区 {"param":"tag30"}
+PASS showWhen 同人 / 受众 {"param":"tag30"}
+PASS showWhen 同人 / 状态 {"param":"tag30"}
+PASS showWhen 同人 / 付费 {"param":"tag30"}
+PASS showWhen 同人 / 首字母 {"param":"tag30"}
+PASS showWhen 运动 / 排序 {"param":"tag34"}
+PASS showWhen 运动 / 题材 {"param":"tag34"}
+PASS showWhen 运动 / 地区 {"param":"tag34"}
+PASS showWhen 运动 / 受众 {"param":"tag34"}
+PASS showWhen 运动 / 状态 {"param":"tag34"}
+PASS showWhen 运动 / 付费 {"param":"tag34"}
+PASS showWhen 运动 / 首字母 {"param":"tag34"}
+PASS showWhen 绅士 / 排序 {"param":"tag36"}
+PASS showWhen 绅士 / 题材 {"param":"tag36"}
+PASS showWhen 绅士 / 地区 {"param":"tag36"}
+PASS showWhen 绅士 / 受众 {"param":"tag36"}
+PASS showWhen 绅士 / 状态 {"param":"tag36"}
+PASS showWhen 绅士 / 付费 {"param":"tag36"}
+PASS showWhen 绅士 / 首字母 {"param":"tag36"}
+PASS showWhen 机甲 / 排序 {"param":"tag40"}
+PASS showWhen 机甲 / 题材 {"param":"tag40"}
+PASS showWhen 机甲 / 地区 {"param":"tag40"}
+PASS showWhen 机甲 / 受众 {"param":"tag40"}
+PASS showWhen 机甲 / 状态 {"param":"tag40"}
+PASS showWhen 机甲 / 付费 {"param":"tag40"}
+PASS showWhen 机甲 / 首字母 {"param":"tag40"}
+PASS showWhen 全部 / 排序 {"param":""}
+PASS showWhen 全部 / 题材 {"param":""}
+PASS showWhen 全部 / 地区 {"param":""}
+PASS showWhen 全部 / 受众 {"param":""}
+PASS showWhen 全部 / 状态 {"param":""}
+PASS showWhen 全部 / 付费 {"param":""}
+PASS showWhen 全部 / 首字母 {"param":""}
+PASS showWhen 港台 / 排序 {"param":"area35"}
+PASS showWhen 港台 / 题材 {"param":"area35"}
+PASS showWhen 港台 / 地区 {"param":"area35"}
+PASS showWhen 港台 / 受众 {"param":"area35"}
+PASS showWhen 港台 / 状态 {"param":"area35"}
+PASS showWhen 港台 / 付费 {"param":"area35"}
+PASS showWhen 港台 / 首字母 {"param":"area35"}
+PASS showWhen 日韩 / 排序 {"param":"area36"}
+PASS showWhen 日韩 / 题材 {"param":"area36"}
+PASS showWhen 日韩 / 地区 {"param":"area36"}
+PASS showWhen 日韩 / 受众 {"param":"area36"}
+PASS showWhen 日韩 / 状态 {"param":"area36"}
+PASS showWhen 日韩 / 付费 {"param":"area36"}
+PASS showWhen 日韩 / 首字母 {"param":"area36"}
+PASS showWhen 大陆 / 排序 {"param":"area37"}
+PASS showWhen 大陆 / 题材 {"param":"area37"}
+PASS showWhen 大陆 / 地区 {"param":"area37"}
+PASS showWhen 大陆 / 受众 {"param":"area37"}
+PASS showWhen 大陆 / 状态 {"param":"area37"}
+PASS showWhen 大陆 / 付费 {"param":"area37"}
+PASS showWhen 大陆 / 首字母 {"param":"area37"}
+PASS showWhen 欧美 / 排序 {"param":"area52"}
+PASS showWhen 欧美 / 题材 {"param":"area52"}
+PASS showWhen 欧美 / 地区 {"param":"area52"}
+PASS showWhen 欧美 / 受众 {"param":"area52"}
+PASS showWhen 欧美 / 状态 {"param":"area52"}
+PASS showWhen 欧美 / 付费 {"param":"area52"}
+PASS showWhen 欧美 / 首字母 {"param":"area52"}
+PASS showWhen 全部 / 排序 {"param":""}
+PASS showWhen 全部 / 题材 {"param":""}
+PASS showWhen 全部 / 地区 {"param":""}
+PASS showWhen 全部 / 受众 {"param":""}
+PASS showWhen 全部 / 状态 {"param":""}
+PASS showWhen 全部 / 付费 {"param":""}
+PASS showWhen 全部 / 首字母 {"param":""}
+PASS showWhen 少年向 / 排序 {"param":"group1"}
+PASS showWhen 少年向 / 题材 {"param":"group1"}
+PASS showWhen 少年向 / 地区 {"param":"group1"}
+PASS showWhen 少年向 / 受众 {"param":"group1"}
+PASS showWhen 少年向 / 状态 {"param":"group1"}
+PASS showWhen 少年向 / 付费 {"param":"group1"}
+PASS showWhen 少年向 / 首字母 {"param":"group1"}
+PASS showWhen 少女向 / 排序 {"param":"group2"}
+PASS showWhen 少女向 / 题材 {"param":"group2"}
+PASS showWhen 少女向 / 地区 {"param":"group2"}
+PASS showWhen 少女向 / 受众 {"param":"group2"}
+PASS showWhen 少女向 / 状态 {"param":"group2"}
+PASS showWhen 少女向 / 付费 {"param":"group2"}
+PASS showWhen 少女向 / 首字母 {"param":"group2"}
+PASS showWhen 青年向 / 排序 {"param":"group3"}
+PASS showWhen 青年向 / 题材 {"param":"group3"}
+PASS showWhen 青年向 / 地区 {"param":"group3"}
+PASS showWhen 青年向 / 受众 {"param":"group3"}
+PASS showWhen 青年向 / 状态 {"param":"group3"}
+PASS showWhen 青年向 / 付费 {"param":"group3"}
+PASS showWhen 青年向 / 首字母 {"param":"group3"}
+PASS showWhen 全部 / 排序 {"param":""}
+PASS showWhen 全部 / 题材 {"param":""}
+PASS showWhen 全部 / 地区 {"param":""}
+PASS showWhen 全部 / 受众 {"param":""}
+PASS showWhen 全部 / 状态 {"param":""}
+PASS showWhen 全部 / 付费 {"param":""}
+PASS showWhen 全部 / 首字母 {"param":""}
+PASS showWhen 连载中 / 排序 {"param":"st1"}
+PASS showWhen 连载中 / 题材 {"param":"st1"}
+PASS showWhen 连载中 / 地区 {"param":"st1"}
+PASS showWhen 连载中 / 受众 {"param":"st1"}
+PASS showWhen 连载中 / 状态 {"param":"st1"}
+PASS showWhen 连载中 / 付费 {"param":"st1"}
+PASS showWhen 连载中 / 首字母 {"param":"st1"}
+PASS showWhen 已完结 / 排序 {"param":"st2"}
+PASS showWhen 已完结 / 题材 {"param":"st2"}
+PASS showWhen 已完结 / 地区 {"param":"st2"}
+PASS showWhen 已完结 / 受众 {"param":"st2"}
+PASS showWhen 已完结 / 状态 {"param":"st2"}
+PASS showWhen 已完结 / 付费 {"param":"st2"}
+PASS showWhen 已完结 / 首字母 {"param":"st2"}
+PASS category entries enumerated 31
+PASS default filters resolve {"排序":"10","题材":"0","地区":"0","受众":"0","状态":"0","付费":"all","首字母":"all"}
+PASS filters object accepted by label {"排序":"18","题材":"31","地区":"36","受众":"1","状态":"2","付费":"0","首字母":"H"}
+PASS positional options accepted {"排序":"2","题材":"26","地区":"52","受众":"3","状态":"1","付费":"2","首字母":"Z"}
+PASS legacy saved keys normalize {"排序":"18","题材":"31","地区":"36","受众":"1","状态":"2","付费":"0","首字母":"all"}
+PASS old s10/x/tag/pay keys normalize {"排序":"10","题材":"36","地区":"0","受众":"2","状态":"1","付费":"all","首字母":"all"}
+PASS unknown values fall back to defaults {"排序":"10","题材":"0","地区":"0","受众":"0","状态":"0","付费":"all","首字母":"all"}
+PASS wire mapping uses real API names {"action":"getclasscomics","pagesize":200,"pageindex":3,"tagid":31,"areaid":36,"status":2,"usergroup":1,"pay":0,"char":"H","sort":18,"iscopyright":0}
+PASS all sentinels map to pay=-1 and empty char {"action":"getclasscomics","pagesize":200,"pageindex":1,"tagid":0,"areaid":0,"status":0,"usergroup":0,"pay":-1,"char":"","sort":10,"iscopyright":0}
+PASS baseline API payload {"count":10000,"len":200,"topIds":[432,39169,10684,61512,81521,6746,73225,72048,99232,64648]}
+PASS API option 排序=10 (人气最旺) {"count":10000,"len":200,"changed":false}
+PASS API option 题材=0 (全部) {"count":10000,"len":200,"changed":false}
+PASS API option 题材=31 (热血) {"count":2962,"len":200,"changed":true}
+PASS API option 排序=18 (最新上架) {"count":10000,"len":200,"changed":true}
+PASS API option 排序=2 (最近更新) {"count":10000,"len":200,"changed":true}
+PASS API option 题材=1 (校园) {"count":3313,"len":200,"changed":true}
+PASS API option 题材=2 (冒险) {"count":4328,"len":200,"changed":true}
+PASS API option 题材=26 (恋爱) {"count":7148,"len":200,"changed":true}
+PASS API option 题材=8 (后宫) {"count":105,"len":105,"changed":true}
+PASS API option 题材=25 (科幻) {"count":4477,"len":200,"changed":true}
+PASS API option 题材=12 (战争) {"count":262,"len":200,"changed":true}
+PASS API option 题材=17 (悬疑) {"count":726,"len":200,"changed":true}
+PASS API option 题材=33 (推理) {"count":212,"len":200,"changed":true}
+PASS API option 题材=37 (搞笑) {"count":1266,"len":200,"changed":true}
+PASS API option 题材=20 (神鬼) {"count":779,"len":200,"changed":true}
+PASS API option 题材=14 (奇幻) {"count":2980,"len":200,"changed":true}
+PASS API option 题材=15 (魔法) {"count":938,"len":200,"changed":true}
+PASS API option 题材=4 (历史) {"count":149,"len":149,"changed":true}
+PASS API option 题材=36 (绅士) {"count":8,"len":8,"changed":true}
+PASS API option 题材=30 (同人) {"count":4869,"len":200,"changed":true}
+PASS API option 题材=34 (运动) {"count":358,"len":200,"changed":true}
+PASS API option 题材=40 (机甲) {"count":204,"len":200,"changed":true}
+PASS API option 地区=0 (全部) {"count":10000,"len":200,"changed":false}
+PASS API option 地区=35 (港台) {"count":585,"len":200,"changed":true}
+PASS API option 地区=36 (日韩) {"count":10000,"len":200,"changed":false}
+PASS API option 地区=52 (欧美) {"count":4812,"len":200,"changed":true}
+PASS API option 受众=0 (全部) {"count":10000,"len":200,"changed":false}
+PASS API option 地区=37 (大陆) {"count":1539,"len":200,"changed":true}
+PASS API option 受众=3 (青年向) {"count":1785,"len":200,"changed":true}
+PASS API option 受众=1 (少年向) {"count":10000,"len":200,"changed":false}
+PASS API option 状态=0 (全部) {"count":10000,"len":200,"changed":false}
+PASS API option 受众=2 (少女向) {"count":6621,"len":200,"changed":true}
+PASS API option 付费=all (全部) {"count":10000,"len":200,"changed":false}
+PASS API option 状态=2 (已完结) {"count":10000,"len":200,"changed":true}
+PASS API option 状态=1 (连载中) {"count":10000,"len":200,"changed":true}
+PASS API option 付费=2 (VIP免费) {"count":4,"len":4,"changed":true}
+PASS API option 付费=0 (免费) {"count":10000,"len":200,"changed":false}
+PASS API option 首字母=all (全部) {"count":10000,"len":200,"changed":false}
+PASS API option 付费=1 (付费) {"count":1142,"len":200,"changed":true}
+PASS API option 首字母=A (A) {"count":870,"len":200,"changed":true}
+PASS API option 首字母=C (C) {"count":2500,"len":200,"changed":true}
+PASS API option 首字母=B (B) {"count":2633,"len":200,"changed":true}
+PASS API option 首字母=D (D) {"count":2173,"len":200,"changed":true}
+PASS API option 首字母=E (E) {"count":369,"len":200,"changed":true}
+PASS API option 首字母=H (H) {"count":2298,"len":200,"changed":true}
+PASS API option 首字母=F (F) {"count":1024,"len":200,"changed":true}
+PASS API option 首字母=G (G) {"count":1518,"len":200,"changed":true}
+PASS API option 首字母=I (I) {"count":109,"len":109,"changed":true}
+PASS API option 首字母=K (K) {"count":669,"len":200,"changed":true}
+PASS API option 首字母=L (L) {"count":2426,"len":200,"changed":true}
+PASS API option 首字母=J (J) {"count":2186,"len":200,"changed":true}
+PASS API option 首字母=M (M) {"count":2742,"len":200,"changed":true}
+PASS API option 首字母=O (O) {"count":152,"len":152,"changed":true}
+PASS API option 首字母=P (P) {"count":555,"len":200,"changed":true}
+PASS API option 首字母=N (N) {"count":1133,"len":200,"changed":true}
+PASS API option 首字母=Q (Q) {"count":1383,"len":200,"changed":true}
+PASS API option 首字母=R (R) {"count":829,"len":200,"changed":true}
+PASS API option 首字母=S (S) {"count":3604,"len":200,"changed":true}
+PASS API option 首字母=T (T) {"count":1656,"len":200,"changed":true}
+PASS API option 首字母=V (V) {"count":50,"len":50,"changed":true}
+PASS API option 首字母=U (U) {"count":54,"len":54,"changed":true}
+PASS API option 首字母=X (X) {"count":2955,"len":200,"changed":true}
+PASS API option 首字母=Y (Y) {"count":3224,"len":200,"changed":true}
+PASS API option 首字母=W (W) {"count":2654,"len":200,"changed":true}
+PASS API option 首字母=0 (0) {"count":10,"len":10,"changed":true}
+PASS API option 首字母=2 (2) {"count":67,"len":67,"changed":true}
+PASS API option 首字母=Z (Z) {"count":2720,"len":200,"changed":true}
+PASS API option 首字母=3 (3) {"count":46,"len":46,"changed":true}
+PASS API option 首字母=4 (4) {"count":19,"len":19,"changed":true}
+PASS API option 首字母=5 (5) {"count":17,"len":17,"changed":true}
+PASS API option 首字母=1 (1) {"count":117,"len":117,"changed":true}
+PASS API option 首字母=7 (7) {"count":16,"len":16,"changed":true}
+PASS API option 首字母=6 (6) {"count":6,"len":6,"changed":true}
+PASS API option 首字母=8 (8) {"count":18,"len":18,"changed":true}
+PASS API option 首字母=9 (9) {"count":12,"len":12,"changed":true}
+PASS all 75 declared options exercised against real API 75
+PASS explore default returns full first page {"len":200,"maxPage":215}
+PASS mapped comics have valid id/title/cover {"id":"manhua-haizeiwang-onepiece","title":"海贼王","cover":"https://mhfm5yd.cdndm5.com/1/432/20190719155618_180x240_21.jpeg"}
+PASS mapped comic ids unique
+PASS sort=2 positional options changes ordering and reuses total {"maxPage":215,"top":["manhua-xitongsongwobinansuo","manhua-nanhaiziyekeyichuannvpuzhuangbiankeaima","manhua-dashanlurenjiaosedegongzuo"]}
+PASS sort=18 filters map changes ordering and reuses total {"maxPage":215,"top":["manhua-nanhaiziyekeyichuannvpuzhuangbiankeaima","manhua-maid-skater--huabannvpu","manhua-xiaomiesuoyourenlei-shijianzhuanyi"]}
+PASS capped areaid=36: real total and maxPage {"total":35911,"maxPage":180,"requests":11}
+PASS capped usergroup=1: real total and maxPage {"total":17809,"maxPage":90,"requests":11}
+PASS capped status=1: real total and maxPage {"total":18388,"maxPage":92,"requests":11}
+PASS capped pay=0: real total and maxPage {"total":41705,"maxPage":209,"requests":11}
+PASS combined filters reach API and result {"count":23,"len":23,"maxPage":1}
+PASS true last page is reachable and non-empty {"len":47,"maxPage":215}
+PASS page after true last page is empty and stays clamped {"len":0,"maxPage":215}
+PASS maxPage agrees with final-page count {"totalFromLast":42847,"cachedDefaultTotal":42847}
+PASS category visible groups: 全部 ["排序","题材","地区","受众","状态","付费","首字母"]
+PASS category load: 全部 /  {"maxPage":215,"requests":1,"sent":{"action":"getclasscomics","pagesize":"200","pageindex":"1","tagid":"0","areaid":"0","status":"0","usergroup":"0","pay":"-1","char":"","sort":"10","iscopyright":"0"}}
+PASS category visible groups: 热血 ["排序","地区","受众","状态","付费","首字母"]
+PASS category load: 热血 / tag31 {"maxPage":15,"requests":1,"sent":{"action":"getclasscomics","pagesize":"200","pageindex":"1","tagid":"31","areaid":"0","status":"0","usergroup":"0","pay":"-1","char":"","sort":"10","iscopyright":"0"}}
+PASS category visible groups: 日韩 ["排序","题材","受众","状态","付费","首字母"]
+PASS category load: 日韩 / area36 {"maxPage":180,"requests":1,"sent":{"action":"getclasscomics","pagesize":"200","pageindex":"1","tagid":"0","areaid":"36","status":"0","usergroup":"0","pay":"-1","char":"","sort":"10","iscopyright":"0"}}
+PASS category visible groups: 少年向 ["排序","题材","地区","状态","付费","首字母"]
+PASS category load: 少年向 / group1 {"maxPage":90,"requests":1,"sent":{"action":"getclasscomics","pagesize":"200","pageindex":"1","tagid":"0","areaid":"0","status":"0","usergroup":"1","pay":"-1","char":"","sort":"10","iscopyright":"0"}}
+PASS category visible groups: 连载中 ["排序","题材","地区","受众","付费","首字母"]
+PASS category load: 连载中 / st1 {"maxPage":92,"requests":1,"sent":{"action":"getclasscomics","pagesize":"200","pageindex":"1","tagid":"0","areaid":"0","status":"1","usergroup":"0","pay":"-1","char":"","sort":"10","iscopyright":"0"}}
+PASS category accepts non-default sort option {"len":200,"maxPage":14}
+RESULT checks=340 failures=0 requests=143 evidence=G:\code\venera\venera-configs\docs\learning\dm5_filters_20261230\evidence\source-verification.json
