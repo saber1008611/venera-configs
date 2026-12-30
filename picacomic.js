@@ -11,12 +11,27 @@
  */
 
 class Picacomic extends ComicSource {
+    // 单文件源：只为明确的题材标签补同义写法，交给 Venera 的标签屏蔽规则。
+    static filterTags(tags) {
+        const genre = /^(?:bl|ｂｌ|bl向|bl漫[画畫]|男同|男同性[恋戀]|耽美(?:花[園园])?|yaoi|boys?['’]?\s*love)$/i
+        if (!tags.some(t => typeof t === "string" && genre.test(t.trim()))) return tags
+        const names = ["BL", "男同", "耽美", "Yaoi", "Boys' Love", "Boys’ Love"]
+        const seen = new Set(tags.map(t => String(t).toLowerCase()))
+        return tags.concat(names.filter(t => !seen.has(t.toLowerCase())))
+    }
+
+    // 保留站点原有分组和跳转参数，不把作者名或状态当题材。
+    static detailTags(groups, ...keys) {
+        const tags = keys.flatMap(key => groups[key] || [])
+        const extra = this.filterTags(tags).slice(tags.length)
+        return extra.length ? { ...groups, "同义标签": extra } : groups
+    }
 
     name = "哔咔漫画"
 
     key = "picacomic"
 
-    version = "1.0.11"
+    version = "1.3.2"
 
     minAppVersion = "1.6.0"
 
@@ -524,7 +539,7 @@ class Picacomic extends ComicSource {
             title: comic["title"],
             subTitle: author || "",
             cover: cover,
-            tags: tags,
+            tags: Picacomic.filterTags(tags),
             description: hasCounts ? `${pagesCount} 页 · ${epsCount} 话` : "",
         }
     }
@@ -932,7 +947,7 @@ class Picacomic extends ComicSource {
                 title: comic["title"],
                 cover: cover,
                 description: comic["description"] || "",
-                tags: tags,
+                tags: Picacomic.detailTags(tags, "类型", "標籤"),
                 chapters: chapterGroups,
             }
         },

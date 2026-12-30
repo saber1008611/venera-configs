@@ -1,8 +1,66 @@
 class ZeroByW33 extends ComicSource {
+    // 单文件源：只为明确的题材标签补同义写法，交给 Venera 的标签屏蔽规则。
+    static filterTags(tags) {
+        const genre = /^(?:bl|ｂｌ|bl向|bl漫[画畫]|男同|男同性[恋戀]|耽美(?:花[園园])?|yaoi|boys?['’]?\s*love)$/i
+        if (!tags.some(t => typeof t === "string" && genre.test(t.trim()))) return tags
+        const names = ["BL", "男同", "耽美", "Yaoi", "Boys' Love", "Boys’ Love"]
+        const seen = new Set(tags.map(t => String(t).toLowerCase()))
+        return tags.concat(names.filter(t => !seen.has(t.toLowerCase())))
+    }
+
+    // 保留站点原有分组和跳转参数，不把作者名或状态当题材。
+    static detailTags(groups, ...keys) {
+        const tags = keys.flatMap(key => groups[key] || [])
+        const extra = this.filterTags(tags).slice(tags.length)
+        return extra.length ? { ...groups, "同义标签": extra } : groups
+    }
+
+    // 只保存正常打开详情时已有的题材。按源隔离，列表读取不联网、不补页。
+    get tagIndex() {
+        if (this._tagIndex) return this._tagIndex
+        const index = new Map()
+        try {
+            const saved = JSON.parse(this.loadData("_detailTagsV1") || "[]")
+            if (Array.isArray(saved)) {
+                for (const row of saved.slice(-2048)) {
+                    if (!Array.isArray(row)) continue
+                    const [key, tags] = row
+                    if (typeof key === "string" && Array.isArray(tags) &&
+                        tags.every(t => typeof t === "string")) index.set(key, tags)
+                }
+            }
+        } catch (_) { /* 旧数据损坏时，仍可正常使用列表。 */ }
+        this._tagIndex = index
+        return index
+    }
+
+    rememberTags(id, tags) {
+        if (id == null || !Array.isArray(tags)) return
+        const key = String(id)
+        const values = [...new Set(tags.filter(t => typeof t === "string" && t.trim()).map(t => t.trim()))]
+        // 缺字段或临时空响应不能冲掉已知标签。
+        if (!key || !values.length) return
+        const index = this.tagIndex
+        const previous = index.get(key)
+        if (previous && previous.length === values.length &&
+            previous.every((t, i) => t === values[i])) return
+        index.delete(key)
+        index.set(key, values)
+        if (index.size > 2048) index.delete(index.keys().next().value)
+        try {
+            this.saveData("_detailTagsV1", JSON.stringify([...index]))
+        } catch (_) { /* 写入失败时仍保留本次会话的标签。 */ }
+    }
+
+    listTags(id, tags = []) {
+        const known = this.tagIndex.get(String(id))
+        return ZeroByW33.filterTags(known ? [...new Set([...tags, ...known])] : tags)
+    }
+
 
     name = "zero搬运网"
     key = "zerobyw33"
-    version = "1.2.3"
+    version = "1.2.5"
     minAppVersion = "1.6.0"
     url = "https://cdn.jsdelivr.net/gh/meaninglesslyy/venera-configs@main/zerobyw33.js"
 
@@ -362,7 +420,7 @@ class ZeroByW33 extends ComicSource {
             let cover = this.normalizeUrl(img?.attributes["src"] || img?.attributes["data-src"] || "")
             let title = el.querySelector("h3")?.text?.trim() || ""
             let subTitle = el.querySelector("p")?.text?.trim() || ""
-            comics.push({ id: kuid, title, subTitle, cover })
+            comics.push({ id: kuid, title, subTitle, cover, tags: this.listTags(kuid) })
         })
         doc.dispose()
         return comics
@@ -646,9 +704,10 @@ class ZeroByW33 extends ComicSource {
 
             if (!Object.keys(chapters).length) throw "未解析到章节列表"
 
+            this.rememberTags(id, tags)
             return new ComicDetails({
                 id, title, cover, description: desc,
-                tags: tagMap,
+                tags: ZeroByW33.detailTags(tagMap, "标签"),
                 chapters: { "每一话": chapters },
             })
         },

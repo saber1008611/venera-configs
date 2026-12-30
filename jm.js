@@ -1,4 +1,62 @@
 class JM extends ComicSource {
+    // 单文件源：只为明确的题材标签补同义写法，交给 Venera 的标签屏蔽规则。
+    static filterTags(tags) {
+        const genre = /^(?:bl|ｂｌ|bl向|bl漫[画畫]|男同|男同性[恋戀]|耽美(?:花[園园])?|yaoi|boys?['’]?\s*love)$/i
+        if (!tags.some(t => typeof t === "string" && genre.test(t.trim()))) return tags
+        const names = ["BL", "男同", "耽美", "Yaoi", "Boys' Love", "Boys’ Love"]
+        const seen = new Set(tags.map(t => String(t).toLowerCase()))
+        return tags.concat(names.filter(t => !seen.has(t.toLowerCase())))
+    }
+
+    // 保留站点原有分组和跳转参数，不把作者名或状态当题材。
+    static detailTags(groups, ...keys) {
+        const tags = keys.flatMap(key => groups[key] || [])
+        const extra = this.filterTags(tags).slice(tags.length)
+        return extra.length ? { ...groups, "同义标签": extra } : groups
+    }
+
+    // 只保存正常打开详情时已有的题材。按源隔离，列表读取不联网、不补页。
+    get tagIndex() {
+        if (this._tagIndex) return this._tagIndex
+        const index = new Map()
+        try {
+            const saved = JSON.parse(this.loadData("_detailTagsV1") || "[]")
+            if (Array.isArray(saved)) {
+                for (const row of saved.slice(-2048)) {
+                    if (!Array.isArray(row)) continue
+                    const [key, tags] = row
+                    if (typeof key === "string" && Array.isArray(tags) &&
+                        tags.every(t => typeof t === "string")) index.set(key, tags)
+                }
+            }
+        } catch (_) { /* 旧数据损坏时，仍可正常使用列表。 */ }
+        this._tagIndex = index
+        return index
+    }
+
+    rememberTags(id, tags) {
+        if (id == null || !Array.isArray(tags)) return
+        const key = String(id)
+        const values = [...new Set(tags.filter(t => typeof t === "string" && t.trim()).map(t => t.trim()))]
+        // 缺字段或临时空响应不能冲掉已知标签。
+        if (!key || !values.length) return
+        const index = this.tagIndex
+        const previous = index.get(key)
+        if (previous && previous.length === values.length &&
+            previous.every((t, i) => t === values[i])) return
+        index.delete(key)
+        index.set(key, values)
+        if (index.size > 2048) index.delete(index.keys().next().value)
+        try {
+            this.saveData("_detailTagsV1", JSON.stringify([...index]))
+        } catch (_) { /* 写入失败时仍保留本次会话的标签。 */ }
+    }
+
+    listTags(id, tags = []) {
+        const known = this.tagIndex.get(String(id))
+        return JM.filterTags(known ? [...new Set([...tags, ...known])] : tags)
+    }
+
     // Note: The fields which are marked as [Optional] should be removed if not used
 
     // name of the source
@@ -7,7 +65,7 @@ class JM extends ComicSource {
     // unique id of the source
     key = "jm"
 
-    version = "1.4.6"
+    version = "1.4.8"
 
     minAppVersion = "1.5.0"
 
@@ -380,6 +438,12 @@ class JM extends ComicSource {
         this.overwriteImgUrl(host)
     }
 
+    comicTags(comic) {
+        const tags = [comic.category?.title, comic.category_sub?.title]
+        if (Array.isArray(comic.tags)) tags.push(...comic.tags)
+        return this.listTags(String(comic.id).replace(/^jm(?=\d+$)/, ""), tags.filter(t => typeof t === "string" && t.trim()))
+    }
+
     /**
      *
      * @param comic {object}
@@ -391,19 +455,12 @@ class JM extends ComicSource {
         let title = comic.name
         let description = comic.description ?? ""
         let cover = this.getCoverUrl(id)
-        let tags =[]
-        if(comic["category"]["title"]) {
-            tags.push(comic["category"]["title"])
-        }
-        if(comic["category_sub"]["title"]) {
-            tags.push(comic["category_sub"]["title"])
-        }
         return new Comic({
             id: id,
             title: title,
             subTitle: author,
             cover: cover,
-            tags: tags,
+            tags: this.comicTags(comic),
             description: description
         })
     }
@@ -1049,11 +1106,13 @@ class JM extends ComicSource {
                 chapterGroups["每一话"][chapterId] = chapterName
             }
             let tags = data.tags ?? []
+            this.rememberTags(id, tags)
             let related = data["related_list"].map((e) => new Comic({
                 id: e.id.toString(),
                 title: e.name,
                 subtitle: e.author ?? "",
                 cover: this.getCoverUrl(e.id),
+                tags: this.comicTags(e),
                 description: e.description ?? ""
             }))
             let updateTimeStamp = data["addtime"];
@@ -1066,13 +1125,13 @@ class JM extends ComicSource {
                 description: data.description,
                 likesCount: Number(data.likes),
                 chapters: chapterGroups,
-                tags: {
+                tags: JM.detailTags({
                     "Author": author,
                     "Tag": tags,
                     "Work": works,
                     "Actor": actors,
                     "View": data.total_views ? [data.total_views] : [],
-                },
+                }, "Tag"),
                 recommend: related,
                 isFavorite: data.is_favorite ?? false,
                 isLiked: data.liked ?? false,

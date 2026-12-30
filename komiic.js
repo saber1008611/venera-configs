@@ -6,9 +6,25 @@
  */
 
 class Komiic extends ComicSource {
+    // 单文件源：只为明确的题材标签补同义写法，交给 Venera 的标签屏蔽规则。
+    static filterTags(tags) {
+        const genre = /^(?:bl|ｂｌ|bl向|bl漫[画畫]|男同|男同性[恋戀]|耽美(?:花[園园])?|yaoi|boys?['’]?\s*love)$/i
+        if (!tags.some(t => typeof t === "string" && genre.test(t.trim()))) return tags
+        const names = ["BL", "男同", "耽美", "Yaoi", "Boys' Love", "Boys’ Love"]
+        const seen = new Set(tags.map(t => String(t).toLowerCase()))
+        return tags.concat(names.filter(t => !seen.has(t.toLowerCase())))
+    }
+
+    // 保留站点原有分组和跳转参数，不把作者名或状态当题材。
+    static detailTags(groups, ...keys) {
+        const tags = keys.flatMap(key => groups[key] || [])
+        const extra = this.filterTags(tags).slice(tags.length)
+        return extra.length ? { ...groups, "同义标签": extra } : groups
+    }
+
     name = "Komiic"
     key = "komiic"
-    version = "1.0.1"
+    version = "1.0.2"
     minAppVersion = "1.6.0"
     url = "https://komiic.cc"
 
@@ -134,7 +150,7 @@ class Komiic extends ComicSource {
             title: comic["title"],
             subTitle: author,
             cover: this.rewriteImage(comic["imageUrl"]),
-            tags: tags,
+            tags: Komiic.filterTags(tags),
             description: comic["description"] || "",
         }
     }
@@ -375,7 +391,7 @@ class Komiic extends ComicSource {
                 title: comic["title"],
                 cover: this.rewriteImage(comic["imageUrl"]),
                 description: comic["description"] || "",
-                tags: tags,
+                tags: Komiic.detailTags(tags, "類型", "警告"),
                 chapters: chapterGroups,
             }
         },

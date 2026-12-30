@@ -10,6 +10,15 @@
  * @type {import('./_venera_.js')}
  */
 class MangaDex extends ComicSource {
+    // 单文件源：只为明确的题材标签补同义写法，交给 Venera 的标签屏蔽规则。
+    static filterTags(tags) {
+        const genre = /^(?:bl|ｂｌ|bl向|bl漫[画畫]|男同|男同性[恋戀]|耽美(?:花[園园])?|yaoi|boys?['’]?\s*love)$/i
+        if (!tags.some(t => typeof t === "string" && genre.test(t.trim()))) return tags
+        const names = ["BL", "男同", "耽美", "Yaoi", "Boys' Love", "Boys’ Love"]
+        const seen = new Set(tags.map(t => String(t).toLowerCase()))
+        return tags.concat(names.filter(t => !seen.has(t.toLowerCase())))
+    }
+
     // Note: The fields which are marked as [Optional] should be removed if not used
 
     // name of the source
@@ -18,7 +27,7 @@ class MangaDex extends ComicSource {
     // unique id of the source
     key = "manga_dex"
 
-    version = "1.2.1"
+    version = "1.2.2"
 
     minAppVersion = "1.6.0"
 
@@ -470,7 +479,7 @@ class MangaDex extends ComicSource {
                 subtitle: authors.length > 0 ? authors[0] : undefined,
                 titles: titles,
                 cover: cover,
-                tags: tags,
+                tags: MangaDex.filterTags(tags),
                 description: description,
                 createTime: createTime,
                 updateTime: updateTime,

@@ -11,9 +11,25 @@
  */
 
 class VomicPlus extends ComicSource {
+    // 单文件源：只为明确的题材标签补同义写法，交给 Venera 的标签屏蔽规则。
+    static filterTags(tags) {
+        const genre = /^(?:bl|ｂｌ|bl向|bl漫[画畫]|男同|男同性[恋戀]|耽美(?:花[園园])?|yaoi|boys?['’]?\s*love)$/i
+        if (!tags.some(t => typeof t === "string" && genre.test(t.trim()))) return tags
+        const names = ["BL", "男同", "耽美", "Yaoi", "Boys' Love", "Boys’ Love"]
+        const seen = new Set(tags.map(t => String(t).toLowerCase()))
+        return tags.concat(names.filter(t => !seen.has(t.toLowerCase())))
+    }
+
+    // 保留站点原有分组和跳转参数，不把作者名或状态当题材。
+    static detailTags(groups, ...keys) {
+        const tags = keys.flatMap(key => groups[key] || [])
+        const extra = this.filterTags(tags).slice(tags.length)
+        return extra.length ? { ...groups, "同义标签": extra } : groups
+    }
+
     name = "vomic漫+"
     key = "vomicmh"
-    version = "1.1.4"
+    version = "1.1.5"
     minAppVersion = "1.6.0"
     url = "https://vomicmh.com"
 
@@ -94,11 +110,16 @@ class VomicPlus extends ComicSource {
         return json["data"]
     }
 
+    // 接口以空格分隔标签，不能把英文题材 Boys' Love 拆成两个词。
+    static splitTags(value) {
+        return value.match(/boys?['’]?\s+love(?=\s|$)|\S+/gi) || []
+    }
+
     /// ComicSummary.toSManga 等价映射（tags 是空格分隔字符串，cat 是对象数组）
     parseComic(comic) {
         let tags = []
         if (typeof comic["tags"] === "string" && comic["tags"].length > 0) {
-            for (let tag of comic["tags"].split(/\s+/)) {
+            for (let tag of VomicPlus.splitTags(comic["tags"])) {
                 if (tag.length > 0) {
                     tags.push(tag)
                 }
@@ -124,7 +145,7 @@ class VomicPlus extends ComicSource {
             title: comic["name"],
             subTitle: comic["author"] || "",
             cover: comic["cover"],
-            tags: tags,
+            tags: VomicPlus.filterTags(tags),
             description: description,
         }
     }
@@ -272,7 +293,7 @@ class VomicPlus extends ComicSource {
                 }
             }
             if (typeof data["tags"] === "string" && data["tags"].length > 0) {
-                for (let tag of data["tags"].split(/\s+/)) {
+                for (let tag of VomicPlus.splitTags(data["tags"])) {
                     if (tag.length > 0) {
                         tags.push(tag)
                     }
@@ -332,7 +353,7 @@ class VomicPlus extends ComicSource {
                 title: data["name"],
                 cover: data["cover"],
                 description: description,
-                tags: details,
+                tags: VomicPlus.detailTags(details, "标签"),
                 chapters: chapters,
             }
         },

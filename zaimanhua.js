@@ -1,7 +1,23 @@
 class Zaimanhua extends ComicSource {
+  // 单文件源：只为明确的题材标签补同义写法，交给 Venera 的标签屏蔽规则。
+  static filterTags(tags) {
+      const genre = /^(?:bl|ｂｌ|bl向|bl漫[画畫]|男同|男同性[恋戀]|耽美(?:花[園园])?|yaoi|boys?['’]?\s*love)$/i
+      if (!tags.some(t => typeof t === "string" && genre.test(t.trim()))) return tags
+      const names = ["BL", "男同", "耽美", "Yaoi", "Boys' Love", "Boys’ Love"]
+      const seen = new Set(tags.map(t => String(t).toLowerCase()))
+      return tags.concat(names.filter(t => !seen.has(t.toLowerCase())))
+  }
+
+  // 保留站点原有分组和跳转参数，不把作者名或状态当题材。
+  static detailTags(groups, ...keys) {
+      const tags = keys.flatMap(key => groups[key] || [])
+      const extra = this.filterTags(tags).slice(tags.length)
+      return extra.length ? { ...groups, "同义标签": extra } : groups
+  }
+
   name = "再漫画";
   key = "zaimanhua";
-  version = "1.0.6";
+  version = "1.0.7";
   minAppVersion = "1.0.0";
   url =
     "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/zaimanhua.js";
@@ -445,7 +461,7 @@ class Zaimanhua extends ComicSource {
       title: comic.title || comic.name || "",
       subTitle: comic.authors || "",
       cover: comic.cover || "",
-      tags,
+      tags: Zaimanhua.filterTags(tags),
       description,
     };
   }
@@ -735,7 +751,7 @@ class Zaimanhua extends ComicSource {
       title: info.title || "",
       cover: info.cover || "",
       description: info.description || "",
-      tags: {
+      tags: Zaimanhua.detailTags({
         "作者": this.tagNames(info.authorsTagList),
         "状态": [
           ...this.tagNames(info.statusTagList),
@@ -746,7 +762,7 @@ class Zaimanhua extends ComicSource {
           ...this.tagNames(info.cateTagList),
           ...this.tagNames(info.zoneTagList),
         ],
-      },
+      }, "标签"),
       updateTime: this.formatTimestamp(info.lastUpdateTime),
       chapters: this.processChapters(groups, false),
     };
@@ -761,14 +777,14 @@ class Zaimanhua extends ComicSource {
       title: info.title || "",
       cover: info.cover || "",
       description: info.description || "",
-      tags: {
+      tags: Zaimanhua.detailTags({
         "作者": this.tagNames(info.authors),
         "状态": [
           ...this.tagNames(info.status),
           info.last_update_chapter_name,
         ].filter(Boolean),
         "标签": this.tagNames(info.types),
-      },
+      }, "标签"),
       updateTime: this.formatTimestamp(info.last_updatetime),
       chapters: this.processChapters(groups, true),
     };

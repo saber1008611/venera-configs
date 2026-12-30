@@ -4,103 +4,103 @@
     "fileName": "copy_manga.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/copy_manga.js",
     "key": "copy_manga",
-    "version": "1.7.9",
-    "description": "新版拷贝漫画源，支持发现页与分类页筛选（排序 / 题材 / 地区 / 状态）；自动处理设备指纹与线路"
+    "version": "1.7.13",
+    "description": "新版拷贝漫画源，支持发现页与分类页筛选（排序 / 题材 / 地区 / 状态）；自动处理设备指纹与线路。复用已打开作品的详情标签，后续加载列表时可按标签屏蔽，不额外请求详情。"
   },
   {
     "name": "拷贝热辣线路",
     "fileName": "copy_manga_hot.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/copy_manga_hot.js",
     "key": "copy_manga_hot",
-    "version": "1.6.2",
-    "description": "旧版拷贝漫画（保留拷贝 + 热辣双线路），支持发现页筛选；拷贝触发防盗版时自动切到热辣线路"
+    "version": "1.6.4",
+    "description": "旧版拷贝漫画（保留拷贝 + 热辣双线路），支持发现页筛选；拷贝触发防盗版时自动切到热辣线路。复用已打开作品的详情标签，后续加载列表时可按标签屏蔽，不额外请求详情。"
   },
   {
     "name": "MangaDex",
     "fileName": "manga_dex.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/manga_dex.js",
     "key": "manga_dex",
-    "version": "1.2.1",
-    "description": "章节按所选语言筛选，列表只显示有该语言可读章节的作品，不列官方外链章节；探索 / 分类 / 搜索支持排序、受众、原文语言、连载状态、内容分级、年份、标签筛选；图片与接口使用非浏览器 UA（MangaDex 对浏览器 UA 返回 403）；章节按单行本卷/每一话分组"
+    "version": "1.2.2",
+    "description": "章节按所选语言筛选，列表只显示有该语言可读章节的作品，不列官方外链章节；探索 / 分类 / 搜索支持排序、受众、原文语言、连载状态、内容分级、年份、标签筛选；图片与接口使用非浏览器 UA（MangaDex 对浏览器 UA 返回 403）；章节按单行本卷/每一话分组。支持列表标签屏蔽，补齐 BL、男同、耽美、Yaoi 和 Boys’ Love 等同义标签。"
   },
   {
     "name": "禁漫天堂",
     "fileName": "jm.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/jm.js",
     "key": "jm",
-    "version": "1.4.6",
-    "description": "自动从官方加密域名表获取最新线路；失败线路冷却 5 分钟后再试；图片线路默认用服务端自动档（原默认的腾讯云线路实测最慢，慢约一倍），可在源设置里固定图源1~4；旧记录里的图片地址会自动改写到当前线路；旧版遗留的 undefined 封面 key 自动修复；章节按每一话分组"
+    "version": "1.4.8",
+    "description": "自动从官方加密域名表获取最新线路；失败线路冷却 5 分钟后再试；图片线路默认用服务端自动档（原默认的腾讯云线路实测最慢，慢约一倍），可在源设置里固定图源1~4；旧记录里的图片地址会自动改写到当前线路；旧版遗留的 undefined 封面 key 自动修复；章节按每一话分组。复用已打开作品的详情标签，后续加载列表时可按标签屏蔽，不额外请求详情。"
   },
   {
     "name": "紳士漫畫",
     "fileName": "wnacg.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/wnacg.js",
     "key": "wnacg",
-    "version": "1.1.4",
-    "description": "需要 HTTP/3 才能访问（客户端已内置回退）；发现页支持排序 / 分类；列表显示单话页数或多话话数；章节按每一话分组"
+    "version": "1.1.7",
+    "description": "需要 HTTP/3 才能访问（客户端已内置回退）；发现页支持排序 / 分类；列表显示单话页数或多话话数；章节按每一话分组。复用已打开作品的详情标签，后续加载列表时可按标签屏蔽，不额外请求详情。"
   },
   {
     "name": "再漫画",
     "fileName": "zaimanhua.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/zaimanhua.js",
     "key": "zaimanhua",
-    "version": "1.0.6",
-    "description": "发现页支持排序 / 题材 / 状态 / 地区筛选"
+    "version": "1.0.7",
+    "description": "发现页支持排序 / 题材 / 状态 / 地区筛选。支持列表标签屏蔽，补齐 BL、男同、耽美、Yaoi 和 Boys’ Love 等同义标签。"
   },
   {
     "name": "Zero搬运网",
     "fileName": "zerobyw33.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/zerobyw33.js",
     "key": "zerobyw33",
-    "version": "1.2.3",
-    "description": "图片走主站 SNI + Host 头；请求失败自动重试并切换线路；章节按每一话分组"
+    "version": "1.2.5",
+    "description": "图片走主站 SNI + Host 头；请求失败自动重试并切换线路；章节按每一话分组。复用已打开作品的详情标签，后续加载列表时可按标签屏蔽，不额外请求详情。"
   },
   {
     "name": "Komiic",
     "fileName": "komiic.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/komiic.js",
     "key": "komiic",
-    "version": "1.0.1",
-    "description": "GraphQL 接口；封面跟随线路改写；发现页与分类页支持排序 / 类型筛选；章节按每一话/单行本分组"
+    "version": "1.0.2",
+    "description": "GraphQL 接口；封面跟随线路改写；发现页与分类页支持排序 / 类型筛选；章节按每一话/单行本分组。支持列表标签屏蔽，补齐 BL、男同、耽美、Yaoi 和 Boys’ Love 等同义标签。"
   },
   {
     "name": "vomic漫+",
     "fileName": "vomicmh.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/vomicmh.js",
     "key": "vomicmh",
-    "version": "1.1.4",
-    "description": "移植 Mihon 的 zh.vomicmh v1.4.4（Apache-2.0）；直连国内 API http://43.143.245.32/pics，无签名；登录 token 取自响应顶层；章节内容需要登录后读取；列表显示话数；章节按接口分组显示"
+    "version": "1.1.5",
+    "description": "移植 Mihon 的 zh.vomicmh v1.4.4（Apache-2.0）；直连国内 API http://43.143.245.32/pics，无签名；登录 token 取自响应顶层；章节内容需要登录后读取；列表显示话数；章节按接口分组显示。支持列表标签屏蔽，补齐 BL、男同、耽美、Yaoi 和 Boys’ Love 等同义标签。"
   },
   {
     "name": "哔咔漫画",
     "fileName": "picacomic.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/picacomic.js",
     "key": "picacomic",
-    "version": "1.0.11",
-    "description": "需要正常登录；按官方 2.6.82 APK 核对并更新请求头，支持官方及分流 API 线路的失败自动切换、登录与令牌刷新；支持发现页筛选、分类、榜单、搜索、详情、章节与分组。封面和章节图片支持官方直连、中转与镜像回退，章节按 original → high → medium → low 自动降档；配合 VeneraX 4.42.0 内置图床 DNS 兜底和共享直连池，加快无代理封面与图片加载。"
+    "version": "1.3.2",
+    "description": "需要正常登录；按官方 2.6.82 APK 核对并更新请求头，支持官方及分流 API 线路的失败自动切换、登录与令牌刷新；支持发现页筛选、分类、榜单、搜索、详情、章节与分组。封面和章节图片支持官方直连、中转与镜像回退，章节按 original → high → medium → low 自动降档；配合 VeneraX 4.42.0 内置图床 DNS 兜底和共享直连池，加快无代理封面与图片加载。支持列表标签屏蔽，补齐 BL、男同、耽美、Yaoi 和 Boys’ Love 等同义标签。"
   },
   {
     "name": "栗子漫画",
     "fileName": "lizimh.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/lizimh.js",
     "key": "lizimh",
-    "version": "1.2.7",
-    "description": "支持发现页与分类页筛选（排序 / 题材 / 地区 / 状态）；章节按每一话/番外及其他/单行本分组"
+    "version": "1.2.8",
+    "description": "支持发现页与分类页筛选（排序 / 题材 / 地区 / 状态）；章节按每一话/番外及其他/单行本分组。支持列表标签屏蔽，补齐 BL、男同、耽美、Yaoi 和 Boys’ Love 等同义标签。"
   },
   {
     "name": "cola漫画",
     "fileName": "mynos.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/mynos.js",
     "key": "mynos",
-    "version": "1.0.8",
-    "description": "cola漫画（喵诺斯官方 App 接口）。纯 JS 实现请求签名/HPS1 v9 表单加密/响应解密/章节图片 AES 解密；网络报错时提示切换移动网络；发现页为「推荐」，提供排序（上线日期/评分最高）、分类、地区、状态、标签五组完整筛选；分类页「cola漫画」含书库分类、书库地区、连载状态、更新列表、综合排行榜、女生排行榜、男生排行榜七栏，书库按排序→分类→地区→状态→标签排列，栏目固定条件后自动隐藏已固定维度；三页排行榜共 16 榜并使用 relationId 映射漫画；支持搜索、详情、章节图片与封面。；1.0.8：封面改走 VeneraX 共享直连池（保留原有源回退），优化 BLAKE2s 签名与固定密钥初始状态缓存"
+    "version": "1.0.9",
+    "description": "cola漫画（喵诺斯官方 App 接口）。纯 JS 实现请求签名/HPS1 v9 表单加密/响应解密/章节图片 AES 解密；网络报错时提示切换移动网络；发现页为「推荐」，提供排序（上线日期/评分最高）、分类、地区、状态、标签五组完整筛选；分类页「cola漫画」含书库分类、书库地区、连载状态、更新列表、综合排行榜、女生排行榜、男生排行榜七栏，书库按排序→分类→地区→状态→标签排列，栏目固定条件后自动隐藏已固定维度；三页排行榜共 16 榜并使用 relationId 映射漫画；支持搜索、详情、章节图片与封面。；1.0.8：封面改走 VeneraX 共享直连池（保留原有源回退），优化 BLAKE2s 签名与固定密钥初始状态缓存。支持列表标签屏蔽，补齐 BL、男同、耽美、Yaoi 和 Boys’ Love 等同义标签。"
   },
   {
     "name": "巴卡漫画",
     "fileName": "bakamh.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/bakamh.js",
     "key": "bakamh",
-    "version": "1.0.0",
-    "description": "迷雾漫画（BakaMH），默认 miwumiwu.cv，可自定义 HTTPS 基础 URL。发现和搜索支持排序、分类多选、分类条件、作者、状态多选、标签及标签条件。分类页支持排序、分类和状态筛选。VeneraX 4.41.8 起支持网页弹窗登录及会话复用，站点仍可能要求人工验证。原插件提示第三方登录有封号风险。"
+    "version": "1.0.1",
+    "description": "迷雾漫画（BakaMH），默认 miwumiwu.cv，可自定义 HTTPS 基础 URL。发现和搜索支持排序、分类多选、分类条件、作者、状态多选、标签及标签条件。分类页支持排序、分类和状态筛选。VeneraX 4.41.8 起支持网页弹窗登录及会话复用，站点仍可能要求人工验证。原插件提示第三方登录有封号风险。支持列表标签屏蔽，补齐 BL、男同、耽美、Yaoi 和 Boys’ Love 等同义标签。"
   }
 ]

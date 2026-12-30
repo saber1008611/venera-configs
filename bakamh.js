@@ -5,9 +5,25 @@
  * 按 VeneraX 的筛选接口重写。分类取自 miwumiwu.cv 高级搜索的 genre[]。
  */
 class BakaMH extends ComicSource {
+    // 单文件源：只为明确的题材标签补同义写法，交给 Venera 的标签屏蔽规则。
+    static filterTags(tags) {
+        const genre = /^(?:bl|ｂｌ|bl向|bl漫[画畫]|男同|男同性[恋戀]|耽美(?:花[園园])?|yaoi|boys?['’]?\s*love)$/i
+        if (!tags.some(t => typeof t === "string" && genre.test(t.trim()))) return tags
+        const names = ["BL", "男同", "耽美", "Yaoi", "Boys' Love", "Boys’ Love"]
+        const seen = new Set(tags.map(t => String(t).toLowerCase()))
+        return tags.concat(names.filter(t => !seen.has(t.toLowerCase())))
+    }
+
+    // 保留站点原有分组和跳转参数，不把作者名或状态当题材。
+    static detailTags(groups, ...keys) {
+        const tags = keys.flatMap(key => groups[key] || [])
+        const extra = this.filterTags(tags).slice(tags.length)
+        return extra.length ? { ...groups, "同义标签": extra } : groups
+    }
+
     name = "巴卡漫画"
     key = "bakamh"
-    version = "1.0.0"
+    version = "1.0.1"
     minAppVersion = "1.6.0"
     url = "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/bakamh.js"
     site = "https://miwumiwu.cv"
@@ -229,7 +245,7 @@ class BakaMH extends ComicSource {
                 const author = this.text(card.querySelector('.mkjp-sr__credits a[href*="/author/"]'))
                 comics.push(new Comic({
                     id, title, cover: this.image(card.querySelector("img"), url),
-                    subtitle: [author, latest].filter(Boolean).join(" · "), tags,
+                    subtitle: [author, latest].filter(Boolean).join(" · "), tags: BakaMH.filterTags(tags),
                 }))
             }
             if (cards.length && !comics.length) throw "未识别到漫画链接，请检查站点地址"
@@ -283,7 +299,7 @@ class BakaMH extends ComicSource {
             const alt = this.text(doc.querySelector(".mkjp-mh__alt"))
             const summary = this.text(doc.querySelector(".mkjp-summary__text"))
             return new ComicDetails({
-                title, url, tags, updateTime,
+                title, url, tags: BakaMH.detailTags(tags, "分类", "标签"), updateTime,
                 cover: this.image(doc.querySelector(".mkjp-mh__cover img"), url),
                 subtitle: tags["作者"]?.join("、") || "",
                 description: [alt && alt !== title ? "别名：" + alt : "", summary].filter(Boolean).join("\n\n"),

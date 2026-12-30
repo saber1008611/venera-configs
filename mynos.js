@@ -123,9 +123,25 @@ const MYNOS_CATEGORY_PARTS = [
 ].concat(MYNOS_RANK_GROUPS.map(g => mynosPart(g[0] + "排行榜", g[1].map(r => [g[0] + "·" + r[1], "rank:" + r[0]]))));
 
 class MyNows extends ComicSource {
+    // 单文件源：只为明确的题材标签补同义写法，交给 Venera 的标签屏蔽规则。
+    static filterTags(tags) {
+        const genre = /^(?:bl|ｂｌ|bl向|bl漫[画畫]|男同|男同性[恋戀]|耽美(?:花[園园])?|yaoi|boys?['’]?\s*love)$/i
+        if (!tags.some(t => typeof t === "string" && genre.test(t.trim()))) return tags
+        const names = ["BL", "男同", "耽美", "Yaoi", "Boys' Love", "Boys’ Love"]
+        const seen = new Set(tags.map(t => String(t).toLowerCase()))
+        return tags.concat(names.filter(t => !seen.has(t.toLowerCase())))
+    }
+
+    // 保留站点原有分组和跳转参数，不把作者名或状态当题材。
+    static detailTags(groups, ...keys) {
+        const tags = keys.flatMap(key => groups[key] || [])
+        const extra = this.filterTags(tags).slice(tags.length)
+        return extra.length ? { ...groups, "同义标签": extra } : groups
+    }
+
     name = "cola漫画";
     key = "mynos";
-    version = "1.0.8";
+    version = "1.0.9";
     minAppVersion = "1.6.0";
     url = "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/mynos.js";
 
@@ -737,7 +753,9 @@ class MyNows extends ComicSource {
             title: String(raw.name || raw.title || ""),
             subTitle: typeof authors === "string" ? authors : "",
             cover: String(raw.coverUrl || ""),
-            tags: MyNows.splitSlash(raw.tags),
+            tags: MyNows.filterTags([...new Set([
+                ...MyNows.splitSlash(raw.tags), ...MyNows.splitSlash(raw.categores),
+            ])]),
             description: String(raw.description || ""),
         });
     }
@@ -767,6 +785,7 @@ class MyNows extends ComicSource {
                 authors: raw.authors,
                 coverUrl: raw.coverUrl,
                 tags: raw.tags,
+                categores: raw.categores,
                 description: raw.description,
             });
             if (c) comics.push(c);
@@ -979,7 +998,7 @@ class MyNows extends ComicSource {
             subTitle: String(base.authors || ""),
             cover: cover,
             description: description,
-            tags: tags,
+            tags: MyNows.detailTags(tags, "分类", "标签"),
             chapters: chapters,
             recommend: recommend,
             stars: (isFinite(score) && score > 0) ? score / 2 : null,

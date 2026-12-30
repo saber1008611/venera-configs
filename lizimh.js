@@ -9,10 +9,26 @@
  */
 
 class Lizimh extends ComicSource {
+    // 单文件源：只为明确的题材标签补同义写法，交给 Venera 的标签屏蔽规则。
+    static filterTags(tags) {
+        const genre = /^(?:bl|ｂｌ|bl向|bl漫[画畫]|男同|男同性[恋戀]|耽美(?:花[園园])?|yaoi|boys?['’]?\s*love)$/i
+        if (!tags.some(t => typeof t === "string" && genre.test(t.trim()))) return tags
+        const names = ["BL", "男同", "耽美", "Yaoi", "Boys' Love", "Boys’ Love"]
+        const seen = new Set(tags.map(t => String(t).toLowerCase()))
+        return tags.concat(names.filter(t => !seen.has(t.toLowerCase())))
+    }
+
+    // 保留站点原有分组和跳转参数，不把作者名或状态当题材。
+    static detailTags(groups, ...keys) {
+        const tags = keys.flatMap(key => groups[key] || [])
+        const extra = this.filterTags(tags).slice(tags.length)
+        return extra.length ? { ...groups, "同义标签": extra } : groups
+    }
+
     constructor() { super(); this.installRepair(); }
     name = "栗子漫画";
     key = "lizimh";
-    version = "1.2.7";
+    version = "1.2.8";
     minAppVersion = "1.2.2";
     url = "https://raw.githubusercontent.com/handahao666-boop/venera_comic_source/main/lizimh.js";
 
@@ -523,7 +539,7 @@ class Lizimh extends ComicSource {
             title: c.name || "",
             subTitle: sub,
             cover: this.abs(c.picY || c.picX || c.cover),
-            tags: (c.tags || "").split(",").filter((t) => t),
+            tags: Lizimh.filterTags((c.tags || "").split(",").filter((t) => t)),
             description: c.content || "",
         });
     }
@@ -1437,7 +1453,7 @@ class Lizimh extends ComicSource {
                 title: data.name || "",
                 cover: this.abs(data.picY || data.picX),
                 description: data.content || "",
-                tags: tags,
+                tags: Lizimh.detailTags(tags, "标签"),
                 chapters: chapters,
                 chapterCovers: chapterCovers,
                 chapterMetadata: chapterMetadata,
@@ -3686,7 +3702,7 @@ class LiziChapterMetadata {
             const dates = rows.map(row => row.created_at).filter(value => typeof value === "string" && value).sort();
             const lastDate = dates.length ? dates[dates.length - 1] : "";
             const info = new ComicDetails({ title: String(data.name || ""), cover: this.abs(data.picY || data.picX), description: String(data.content || ""),
-                tags: { "作者": String(data.author || "").split(",").filter(Boolean), "标签": String(data.tags || "").split(",").filter(Boolean), "状态": [this.statusFromData(data, lastDate)] },
+                tags: Lizimh.detailTags({ "作者": String(data.author || "").split(",").filter(Boolean), "标签": String(data.tags || "").split(",").filter(Boolean), "状态": [this.statusFromData(data, lastDate)] }, "标签"),
                 chapters: chapterGroups, stars: Number(data.score) || null, updateTime: lastDate ? Lizimh.fmtDate(lastDate) : null });
             info.chapterCovers = chapterCovers; info.chapterMetadata = metadata;
             this._chapterInfoCache[id] = info;

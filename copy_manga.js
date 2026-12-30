@@ -1,7 +1,65 @@
 class CopyManga extends ComicSource {
+    // 单文件源：只为明确的题材标签补同义写法，交给 Venera 的标签屏蔽规则。
+    static filterTags(tags) {
+        const genre = /^(?:bl|ｂｌ|bl向|bl漫[画畫]|男同|男同性[恋戀]|耽美(?:花[園园])?|yaoi|boys?['’]?\s*love)$/i
+        if (!tags.some(t => typeof t === "string" && genre.test(t.trim()))) return tags
+        const names = ["BL", "男同", "耽美", "Yaoi", "Boys' Love", "Boys’ Love"]
+        const seen = new Set(tags.map(t => String(t).toLowerCase()))
+        return tags.concat(names.filter(t => !seen.has(t.toLowerCase())))
+    }
+
+    // 保留站点原有分组和跳转参数，不把作者名或状态当题材。
+    static detailTags(groups, ...keys) {
+        const tags = keys.flatMap(key => groups[key] || [])
+        const extra = this.filterTags(tags).slice(tags.length)
+        return extra.length ? { ...groups, "同义标签": extra } : groups
+    }
+
+    // 只保存正常打开详情时已有的题材。按源隔离，列表读取不联网、不补页。
+    get tagIndex() {
+        if (this._tagIndex) return this._tagIndex
+        const index = new Map()
+        try {
+            const saved = JSON.parse(this.loadData("_detailTagsV1") || "[]")
+            if (Array.isArray(saved)) {
+                for (const row of saved.slice(-2048)) {
+                    if (!Array.isArray(row)) continue
+                    const [key, tags] = row
+                    if (typeof key === "string" && Array.isArray(tags) &&
+                        tags.every(t => typeof t === "string")) index.set(key, tags)
+                }
+            }
+        } catch (_) { /* 旧数据损坏时，仍可正常使用列表。 */ }
+        this._tagIndex = index
+        return index
+    }
+
+    rememberTags(id, tags) {
+        if (id == null || !Array.isArray(tags)) return
+        const key = String(id)
+        const values = [...new Set(tags.filter(t => typeof t === "string" && t.trim()).map(t => t.trim()))]
+        // 缺字段或临时空响应不能冲掉已知标签。
+        if (!key || !values.length) return
+        const index = this.tagIndex
+        const previous = index.get(key)
+        if (previous && previous.length === values.length &&
+            previous.every((t, i) => t === values[i])) return
+        index.delete(key)
+        index.set(key, values)
+        if (index.size > 2048) index.delete(index.keys().next().value)
+        try {
+            this.saveData("_detailTagsV1", JSON.stringify([...index]))
+        } catch (_) { /* 写入失败时仍保留本次会话的标签。 */ }
+    }
+
+    listTags(id, tags = []) {
+        const known = this.tagIndex.get(String(id))
+        return CopyManga.filterTags(known ? [...new Set([...tags, ...known])] : tags)
+    }
+
     name = "拷贝漫画"
     key = "copy_manga"
-    version = "1.7.9"
+    version = "1.7.13"
     minAppVersion = "1.6.0"
     url = "https://raw.githubusercontent.com/handahao666-boop/venera_comic_source/main/copy_manga.js"
     // v1.7.2 基于用户提供的 v1.6.6，仅调整发布版本和更新地址。响应回放、真网读取样本与桌面导入通过，覆盖范围及未验证项见仓库 docs 发布记录。
@@ -337,7 +395,7 @@ class CopyManga extends ComicSource {
                 if (!data || !data.results || !Array.isArray(data.results.list)) {
                     throw "筛选列表返回空数据(软风控)，请稍后重试";
                 }
-                function parseComic(comic) {
+                const parseComic = (comic) => {
                     if (comic["comic"] !== null && comic["comic"] !== undefined) {
                         comic = comic["comic"]
                     }
@@ -354,7 +412,7 @@ class CopyManga extends ComicSource {
                         title: comic["name"],
                         subTitle: author,
                         cover: comic["cover"],
-                        tags: tags,
+                        tags: this.listTags(comic["path_word"], tags),
                         description: comic["datetime_updated"]
                     }
                 }
@@ -476,7 +534,7 @@ class CopyManga extends ComicSource {
             if (!data || !data.results || !Array.isArray(data.results.list)) {
                 throw "分类列表返回空数据(软风控)，请稍后重试";
             }
-            function parseComic(comic) {
+            const parseComic = (comic) => {
                 let sort = null
                 let popular = 0
                 let rise_sort = 0;
@@ -504,7 +562,7 @@ class CopyManga extends ComicSource {
                         title: comic["name"],
                         subTitle: author,
                         cover: comic["cover"],
-                        tags: tags,
+                        tags: this.listTags(comic["path_word"], tags),
                         description: `${sort} ${rise_sort > 0 ? '▲' : rise_sort < 0 ? '▽' : '-'}\n` +
                             `${author_num > 1 ? `${author} 等${author_num}位` : author}\n` +
                             `🔥${(popular / 10000).toFixed(1)}W`
@@ -515,7 +573,7 @@ class CopyManga extends ComicSource {
                         title: comic["name"],
                         subTitle: author,
                         cover: comic["cover"],
-                        tags: tags,
+                        tags: this.listTags(comic["path_word"], tags),
                         description: comic["datetime_updated"]
                     }
                 }
@@ -610,7 +668,7 @@ class CopyManga extends ComicSource {
             if (!data || !data.results || !Array.isArray(data.results.list)) {
                 throw "搜索返回空数据(软风控)，请稍后重试";
             }
-            function parseComic(comic) {
+            const parseComic = (comic) => {
                 if (comic["comic"] !== null && comic["comic"] !== undefined) {
                     comic = comic["comic"]
                 }
@@ -627,7 +685,7 @@ class CopyManga extends ComicSource {
                     title: comic["name"],
                     subTitle: author,
                     cover: comic["cover"],
-                    tags: tags,
+                    tags: this.listTags(comic["path_word"], tags),
                     description: comic["datetime_updated"]
                 }
             }
@@ -704,7 +762,7 @@ class CopyManga extends ComicSource {
                 throw `Invalid status code: ${res.status}`
             }
             let data = JSON.parse(res.body)
-            function parseComic(comic) {
+            const parseComic = (comic) => {
                 if (comic["comic"] !== null && comic["comic"] !== undefined) {
                     comic = comic["comic"]
                 }
@@ -721,7 +779,7 @@ class CopyManga extends ComicSource {
                     title: comic["name"],
                     subTitle: author,
                     cover: comic["cover"],
-                    tags: tags,
+                    tags: this.listTags(comic["path_word"], tags),
                     description: comic["datetime_updated"]
                 }
             }
@@ -877,6 +935,7 @@ class CopyManga extends ComicSource {
             }
             comicData.author.forEach(e => (this.author_path_word_dict[e.name] = e.path_word));
             let tags = comicData.theme.map(e => e?.name).filter(name => name !== undefined && name !== null);
+            this.rememberTags(id, tags);
             let updateTime = comicData.datetime_updated ? comicData.datetime_updated : "";
             let description = comicData.brief;
             let chapters = await getChapters(id, data.groups);
@@ -885,12 +944,12 @@ class CopyManga extends ComicSource {
                 title: title,
                 cover: cover,
                 description: description,
-                tags: {
+                tags: CopyManga.detailTags({
                     "作者": authors,
                     "更新": [updateTime],
                     "标签": tags,
                     "状态": [status],
-                },
+                }, "标签"),
                 chapters: chapters,
                 isFavorite: results[1],
                 subId: comicData.uuid
