@@ -65,7 +65,7 @@ class JM extends ComicSource {
     // unique id of the source
     key = "jm"
 
-    version = "1.4.9"
+    version = "1.4.10"
 
     minAppVersion = "1.5.0"
 
@@ -711,14 +711,18 @@ class JM extends ComicSource {
                         "禁漫漢化組-禁漫漢化組",
                     ],
                 },
-                { label: "榜单", type: "select", options: ["-不启用", "mv_t-日榜", "mv_w-周榜", "mv_m-月榜", "mv-总榜"] },
+                // Keep ranking a regular filter, not the discovery shortcut that resets other groups.
+                { label: "榜单排序", type: "select", options: ["-不启用", "mv_t-日榜", "mv_w-周榜", "mv_m-月榜", "mv-总榜"] },
             ],
             load: async (page, options, filters) => {
-                const rank = filters?.["榜单"] || options?.[2]
-                if (["mv_t","mv_w","mv_m","mv"].includes(rank)) return this.categoryComics.load("排行", "0", [rank], page)
                 options = options || []
-                let sort = filters?.["排序"] || options[0] || "mr"
-                let cate = filters?.["分类"] || options[1] || "0"
+                // Empty ranking is an explicit selection; do not restore a stale positional rank.
+                const rank = filters?.["榜单排序"] ?? filters?.["榜单"] ?? options[2] ?? ""
+                let sort = (filters?.["排序"] ?? options[0]) || "mr"
+                let cate = (filters?.["分类"] ?? options[1]) || "0"
+                if (["mv_t", "mv_w", "mv_m", "mv"].includes(rank)) {
+                    return this.categoryComics.load("排行", cate, [rank], page)
+                }
                 let res = await this.get(
                     `${this.baseUrl}/categories/filter?o=${sort}&c=${encodeURIComponent(cate)}&page=${page}`
                 )
