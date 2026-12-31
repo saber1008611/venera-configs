@@ -91,9 +91,11 @@ class Hitomi extends ComicSource {
         ["女性标签", "female"],
     ]
 
+    static pageSize = 16
+
     name = "Hitomi"
     key = "hitomi"
-    version = "1.0.3"
+    version = "1.0.4"
     minAppVersion = "1.6.0"
     url = "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/hitomi.js"
     site = "https://hitomi.la"
@@ -101,9 +103,11 @@ class Hitomi extends ComicSource {
     cdn = "gold-usergeneratedcontent.net"
 
     _galleries = new Map()
+    _blocks = new Map()
     _gg = null
     _ggAt = 0
     _ggTask = null
+    _ggLoaded = false
     _indexVersion = null
     _indexVersionAt = 0
     _maxPages = new Map()
@@ -297,22 +301,23 @@ class Hitomi extends ComicSource {
         return new Promise(resolve => setTimeout(resolve, ms))
     }
 
-    headers(range, shared = false) {
+    headers(range, shared = true, cacheLong = false) {
         const result = {
             Accept: "*/*",
             Referer: this.site + "/",
             "User-Agent": Hitomi.ua,
         }
         if (!shared) result.http_client = "dart:io"
+        if (cacheLong) result["cache-time"] = "long"
         if (range) result.Range = "bytes=" + range[0] + "-" + range[1]
         return result
     }
 
-    async text(url, tries = 2, shared = false) {
+    async text(url, tries = 2, shared = true, cacheLong = false) {
         let last
         for (let attempt = 0; attempt < tries; attempt++) {
             try {
-                const response = await Network.sendRequest("GET", url, this.headers(null, shared), null)
+                const response = await Network.sendRequest("GET", url, this.headers(null, shared, cacheLong), null)
                 if ((response.status === 429 || response.status >= 500) && attempt + 1 < tries) {
                     last = "Hitomi 请求失败（HTTP " + response.status + "）"
                     await this.sleep(500 * (attempt + 1))
@@ -327,11 +332,11 @@ class Hitomi extends ComicSource {
         throw last || "Hitomi 请求失败"
     }
 
-    async bytes(url, range = null, tries = 3) {
+    async bytes(url, range = null, tries = 3, shared = true) {
         let last
         for (let attempt = 0; attempt < tries; attempt++) {
             try {
-                const response = await Network.fetchBytes("GET", url, this.headers(range), null)
+                const response = await Network.fetchBytes("GET", url, this.headers(range, shared), null)
                 if ((response.status === 429 || response.status >= 500) && attempt + 1 < tries) {
                     last = "Hitomi 请求失败（HTTP " + response.status + "）"
                     await this.sleep(500 * (attempt + 1))
@@ -498,7 +503,7 @@ class Hitomi extends ComicSource {
     }
 
     async readPage(descriptor, page, term) {
-        const pageBytes = 100
+        const pageBytes = Hitomi.pageSize * 4
         const start = descriptor.offset + (page - 1) * pageBytes
         let maxPage = descriptor.length == null
             ? this._maxPages.get(descriptor.url) || null
@@ -627,8 +632,9 @@ class Hitomi extends ComicSource {
     async list(keyword, page, f) {
         page = Math.max(1, Math.floor(Number(page) || 1))
         const parsed = this.buildTerms(keyword, f || {})
-        if (!this._gg || Date.now() - this._ggAt >= 60000) this.getGG().catch(() => {})
         const random = parsed.sort === "random"
+        this._ensurePersistedGG()
+        if (!this._gg || Date.now() - this._ggAt >= 60000) this.getGG(false).catch(() => {})
         if (random) {
             const key = JSON.stringify([parsed.language, parsed.positive, parsed.negative])
             if (page === 1 || !this._randomSeeds.has(key)) {
@@ -657,9 +663,9 @@ class Hitomi extends ComicSource {
         } else {
             const result = await this.searchIds(parsed)
             const total = Math.floor(result.length / 4)
-            maxPage = Math.max(1, Math.ceil(total / 25))
-            const start = (page - 1) * 25
-            ids = start >= total ? [] : Array.from(result.subarray(start, Math.min(start + 25, total)))
+            maxPage = Math.max(1, Math.ceil(total / Hitomi.pageSize))
+            const start = (page - 1) * Hitomi.pageSize
+            ids = start >= total ? [] : Array.from(result.subarray(start, Math.min(start + Hitomi.pageSize, total)))
         }
         const comics = await this.mapLimit(ids, 12, async id => {
             try {
@@ -681,7 +687,7 @@ class Hitomi extends ComicSource {
     async getGallery(id) {
         const key = this.normalizeId(id)
         if (this._galleries.has(key)) return this._galleries.get(key)
-        const response = await this.text(this.ltn + "/galleries/" + key + ".js", 2, true)
+        const response = await this.text(this.ltn + "/galleries/" + key + ".js", 2, true, true)
         if (response.status === 404) throw this.httpError("Hitomi 作品不存在或已下架", 404)
         if (response.status !== 200) throw "Hitomi 详情请求失败（HTTP " + response.status + "）"
         const text = String(response.body == null ? "" : response.body)
@@ -700,11 +706,91 @@ class Hitomi extends ComicSource {
         return data
     }
 
-    async getGG() {
-        if (this._gg && Date.now() - this._ggAt < 60000) return this._gg
+    static decodeHtml(text) {
+        return String(text == null ? "" : text)
+            .replace(/<[^>]+>/g, "")
+            .replace(/&amp;/g, "&")
+            .replace(/&lt;/g, "<")
+            .replace(/&gt;/g, ">")
+            .replace(/&quot;/g, '"')
+            .replace(/&#39;|&#x27;/gi, "'")
+            .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+            .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
+            .trim()
+    }
+
+    static parseGalleryBlock(id, html) {
+        const text = String(html == null ? "" : html)
+        const titleMatch = text.match(/<h1\s+class=["']lillie["'][^>]*>[\s\S]*?<a[^>]*>([\s\S]*?)<\/a>/i)
+        const hashMatch = text.match(/(?:webp|avif)(?:small)?bigtn\/[^/]+\/[^/]+\/([0-9a-f]{40,64})\.(?:webp|avif)/i)
+        if (!titleMatch || !hashMatch) return null
+        const title = Hitomi.decodeHtml(titleMatch[1])
+        if (!title) return null
+        const typeMatch = text.match(/\/type\/([a-z0-9]+)-all\.html/i)
+        const type = typeMatch ? typeMatch[1].toLowerCase() : ""
+        const langMatch = text.match(/<td>Language<\/td>\s*<td>\s*<a[^>]*>([\s\S]*?)<\/a>/i)
+        const languageRaw = langMatch ? Hitomi.decodeHtml(langMatch[1]) : ""
+        const tags = []
+        const tagsBlock = text.match(/class=["']relatedtags["'][^>]*>([\s\S]*?)<\/td>/i)
+        if (tagsBlock) {
+            const re = /<a[^>]*>([\s\S]*?)<\/a>/gi
+            let match
+            while ((match = re.exec(tagsBlock[1])) !== null) {
+                const raw = Hitomi.decodeHtml(match[1])
+                if (!raw) continue
+                const gender = /\s*([♀♂])\s*$/.exec(raw)
+                const base = gender ? raw.slice(0, gender.index).trim() : raw
+                const label = Hitomi.pretty(base) + (gender ? " " + gender[1] : "")
+                if (label && !tags.includes(label)) tags.push(label)
+            }
+        }
+        return {
+            id: String(id),
+            title,
+            hash: hashMatch[1].toLowerCase(),
+            type,
+            languageLabel: languageRaw,
+            tags,
+        }
+    }
+
+    async getGalleryBlock(id) {
+        const key = this.normalizeId(id)
+        if (this._blocks.has(key)) return this._blocks.get(key)
+        const response = await this.text(this.ltn + "/galleryblock/" + key + ".html", 2, true, true)
+        if (response.status === 404) throw this.httpError("Hitomi 作品不存在或已下架", 404)
+        if (response.status !== 200) return null
+        const parsed = Hitomi.parseGalleryBlock(key, response.body)
+        if (!parsed) return null
+        this._blocks.set(key, parsed)
+        if (this._blocks.size > 512) this._blocks.delete(this._blocks.keys().next().value)
+        return parsed
+    }
+
+    _ensurePersistedGG() {
+        if (this._ggLoaded) return
+        this._ggLoaded = true
+        try {
+            const saved = this.loadData("ggCache")
+            if (saved && typeof saved === "object" && saved.commonId && Array.isArray(saved.cases)) {
+                this._gg = {
+                    defaultOffset: Number(saved.defaultOffset),
+                    breakOffset: Number(saved.breakOffset),
+                    cases: new Set(saved.cases.map(Number)),
+                    commonId: String(saved.commonId),
+                }
+                this._ggAt = Number(saved.at) || 0
+            }
+        } catch (_) { /* 兼容无持久化存储的离线测试环境。 */ }
+    }
+
+    async getGG(force = false) {
+        this._ensurePersistedGG()
+        const age = Date.now() - this._ggAt
+        if (this._gg && !force && age < 60000) return this._gg
         if (!this._ggTask) {
             const pending = (async () => {
-                const response = await this.text(this.ltn + "/gg.js", 2, true)
+                const response = await this.text(this.ltn + "/gg.js", 2, true, false)
                 if (response.status !== 200) throw "Hitomi 图片配置请求失败（HTTP " + response.status + "）"
                 const text = String(response.body == null ? "" : response.body)
                 const defaultMatch = text.match(/var o = (\d)/)
@@ -722,11 +808,22 @@ class Hitomi extends ComicSource {
                 while ((match = re.exec(text)) !== null) gg.cases.add(Number(match[1]))
                 this._gg = gg
                 this._ggAt = Date.now()
+                try {
+                    this.saveData("ggCache", {
+                        defaultOffset: gg.defaultOffset,
+                        breakOffset: gg.breakOffset,
+                        commonId: gg.commonId,
+                        cases: Array.from(gg.cases),
+                        at: this._ggAt,
+                    })
+                } catch (_) { /* 忽略持久化异常。 */ }
                 return gg
             })()
             this._ggTask = pending
             pending.then(() => { if (this._ggTask === pending) this._ggTask = null }, () => { if (this._ggTask === pending) this._ggTask = null })
         }
+        // 冷启动有 10 分钟内持久化缓存时直接先返回，避免首页首屏干等 gg.js。
+        if (this._gg && !force && age < 600000) return this._gg
         return this._ggTask
     }
 
@@ -785,6 +882,28 @@ class Hitomi extends ComicSource {
     }
 
     async comicFromId(id) {
+        if (!this._galleries.has(String(id))) {
+            try {
+                const block = await this.getGalleryBlock(id)
+                if (block && block.hash) {
+                    const cover = await this.imageUrl(block.hash, true)
+                    const subtitle = [
+                        Hitomi.typeLabels[block.type] || (block.type ? Hitomi.pretty(block.type) : ""),
+                        block.languageLabel || "",
+                    ].filter(Boolean).join(" · ")
+                    return new Comic({
+                        id: String(id),
+                        title: block.title,
+                        cover,
+                        subtitle,
+                        tags: Hitomi.filterTags(block.tags || []),
+                    })
+                }
+            } catch (error) {
+                if (error && error.httpStatus === 404) throw error
+                // galleryblock 异常时自动回落到完整 galleries/{id}.js
+            }
+        }
         const gallery = await this.getGallery(id)
         const groups = this.groupsFor(gallery)
         const first = Array.isArray(gallery.files) && gallery.files[0]

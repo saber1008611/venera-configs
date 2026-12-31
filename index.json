@@ -132,7 +132,7 @@
     "fileName": "hitomi.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/hitomi.js",
     "key": "hitomi",
-    "version": "1.0.3",
-    "description": "无代理访问 Hitomi 公开索引与画廊接口；发现页与搜索支持 7 种排序、语言、六类类型多选及标签/作者/社团/原作/角色/男女标签筛选与排除；分类页只显示当前栏目可用的排序、语言或类型；提供详情、单话阅读、WebP 封面与原图线路。"
+    "version": "1.0.4",
+    "description": "无代理访问 Hitomi 公开索引与画廊接口；1.0.4 列表改用轻量 galleryblock、每页 16 条、统一连接池并缓存 gg.js 显著加快首页加载；发现页与搜索支持 7 种排序、语言、六类类型多选及标签/作者/社团/原作/角色/男女标签筛选与排除；分类页只显示当前栏目可用的排序、语言或类型；提供详情、单话阅读、WebP 封面与原图线路。"
   }
 ]
