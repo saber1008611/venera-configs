@@ -36,8 +36,8 @@
     "fileName": "jm.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/jm.js",
     "key": "jm",
-    "version": "1.4.10",
-    "description": "自动从官方加密域名表获取最新线路；失败线路冷却 5 分钟后再试；图片线路默认用服务端自动档（原默认的腾讯云线路实测最慢，慢约一倍），可在源设置里固定图源1~4；旧记录里的图片地址会自动改写到当前线路；旧版遗留的 undefined 封面 key 自动修复；章节按每一话分组。复用已打开作品的详情标签，后续加载列表时可按标签屏蔽，不额外请求详情。"
+    "version": "1.4.11",
+    "description": "自动从官方加密域名表获取最新线路；失败线路冷却 5 分钟后再试；图片线路默认用服务端自动档（原默认的腾讯云线路实测最慢，慢约一倍），可在源设置里固定图源1~4；旧记录里的图片地址会自动改写到当前线路；旧版遗留的 undefined 封面 key 自动修复；章节按每一话分组。复用已打开作品的详情标签，后续加载列表时可按标签屏蔽，不额外请求详情。发现页日榜、周榜、月榜、总榜支持保留分类并在原页切换。支持标签屏蔽。"
   },
   {
     "name": "紳士漫畫",
@@ -52,8 +52,8 @@
     "fileName": "zaimanhua.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/zaimanhua.js",
     "key": "zaimanhua",
-    "version": "1.0.8",
-    "description": "发现页支持排序 / 题材 / 状态 / 地区筛选。支持列表标签屏蔽，补齐 BL、男同、耽美、Yaoi 和 Boys’ Love 等同义标签。"
+    "version": "1.0.9",
+    "description": "再漫画。支持发现页分类、题材、受众、状态和字母筛选，人气榜支持 8 个分榜。支持列表标签屏蔽。"
   },
   {
     "name": "Zero搬运网",
@@ -100,8 +100,8 @@
     "fileName": "mynos.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/mynos.js",
     "key": "mynos",
-    "version": "1.0.10",
-    "description": "cola漫画（喵诺斯官方 App 接口）。纯 JS 实现请求签名/HPS1 v9 表单加密/响应解密/章节图片 AES 解密；网络报错时提示切换移动网络；发现页为「推荐」，提供排序（上线日期/评分最高）、分类、地区、状态、标签五组完整筛选；分类页「cola漫画」含书库分类、书库地区、连载状态、更新列表、综合排行榜、女生排行榜、男生排行榜七栏，书库按排序→分类→地区→状态→标签排列，栏目固定条件后自动隐藏已固定维度；三页排行榜共 16 榜并使用 relationId 映射漫画；支持搜索、详情、章节图片与封面。；1.0.8：封面改走 VeneraX 共享直连池（保留原有源回退），优化 BLAKE2s 签名与固定密钥初始状态缓存。支持列表标签屏蔽，补齐 BL、男同、耽美、Yaoi 和 Boys’ Love 等同义标签。"
+    "version": "1.1.0",
+    "description": "cola漫画（喵诺斯）。分类页增加官方首页 6 个动态频道和 4 个精选专题，点开才请求。支持书库筛选、更新流、16 个榜单、标签屏蔽和近期章节图片地址复用。"
   },
   {
     "name": "巴卡漫画",
@@ -110,5 +110,13 @@
     "key": "bakamh",
     "version": "1.0.2",
     "description": "迷雾漫画（BakaMH），默认 miwumiwu.cv，可自定义 HTTPS 基础 URL。发现和搜索支持排序、分类多选、分类条件、作者、状态多选、标签及标签条件。分类页支持排序、分类和状态筛选。VeneraX 4.41.8 起支持网页弹窗登录及会话复用，站点仍可能要求人工验证。原插件提示第三方登录有封号风险。支持列表标签屏蔽，补齐 BL、男同、耽美、Yaoi 和 Boys’ Love 等同义标签。"
+  },
+  {
+    "name": "嗶哩漫畫",
+    "fileName": "bilimanga.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/bilimanga.js",
+    "key": "bilimanga",
+    "version": "1.4.0",
+    "description": "嗶哩漫畫。已在 Windows 直连实测列表、详情、目录、封面和正文图片。发现页支持 10 种排序、66 个主题（最多选四个）、分类、地区、状态、动画化、轻改、年代、奖项、更新时间和 10 个榜单。按已浏览详情补齐标签。"
   }
 ]

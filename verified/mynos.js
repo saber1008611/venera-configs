@@ -114,6 +114,9 @@ function mynosPart(name, pairs) {
 // 分类页各栏目的 [显示名, 传给 categoryComics.load 的 param]
 const MYNOS_CATEGORY_PARTS = [
     // 书库分类：点某个题材后，其余 标签/地区/状态/排序 仍可在分类页里筛选
+    // 固定入口，展开分类页不预取频道、专题或详情。
+    mynosPart("首页频道", [["男生频道", "home:nansheng"], ["女生频道", "home:nvsheng"], ["冒险频道", "home:maoxian"], ["耽美频道", "home:danmei"], ["韩漫频道", "home:hanman"], ["日漫频道", "home:riman"]]),
+    mynosPart("精选专题", [["热血 · 看了停不下来", "group:56b61efae33e19ba519bed627c9e3524"], ["系统 · 您的外挂已到", "group:69cf102d38354281836a12ed2f508c7e"], ["女主真的不好惹", "group:584da29771054f78984cfba122a5d7b1"], ["爱上另一个他", "group:ef7835e8902344528af3acc5fd3d73f5"]]),
     mynosPart("书库分类", [["全部漫画", "lib:all"]].concat(MYNOS_GENRES.map(g => [g[0], "lib:" + g[1]]))),
     mynosPart("书库地区", [["全部地区", "region:all"], ["国漫", "region:cn"], ["日漫", "region:jp"], ["韩漫", "region:kr"]]),
     mynosPart("连载状态", [["全部状态", "state:all"], ["连载中", "state:serialize"], ["已完结", "state:finished"]]),
@@ -123,9 +126,25 @@ const MYNOS_CATEGORY_PARTS = [
 ].concat(MYNOS_RANK_GROUPS.map(g => mynosPart(g[0] + "排行榜", g[1].map(r => [g[0] + "·" + r[1], "rank:" + r[0]]))));
 
 class MyNows extends ComicSource {
+    // 单文件源：只为明确的题材标签补同义写法，交给 Venera 的标签屏蔽规则。
+    static filterTags(tags) {
+        const genre = /^(?:bl|ｂｌ|bl向|bl漫[画畫]|男同|男同性[恋戀]|耽美(?:花[園园])?|yaoi|boys?['’]?\s*love)$/i
+        if (!tags.some(t => typeof t === "string" && genre.test(t.trim()))) return tags
+        const names = ["BL", "男同", "耽美", "Yaoi", "Boys' Love", "Boys’ Love"]
+        const seen = new Set(tags.map(t => String(t).toLowerCase()))
+        return tags.concat(names.filter(t => !seen.has(t.toLowerCase())))
+    }
+
+    // 保留站点原有分组和跳转参数，不把作者名或状态当题材。
+    static detailTags(groups, ...keys) {
+        const tags = keys.flatMap(key => groups[key] || [])
+        const extra = this.filterTags(tags).slice(tags.length)
+        return extra.length ? { ...groups, "同义标签": extra } : groups
+    }
+
     name = "cola漫画";
     key = "mynos";
-    version = "1.0.8";
+    version = "1.1.0";
     minAppVersion = "1.6.0";
     url = "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/mynos.js";
 
@@ -712,10 +731,14 @@ class MyNows extends ComicSource {
                     headers["Content-Type"] = "application/json; charset=utf-8";
                 }
                 const res = await Network.sendRequest(method, "https://" + host + path, headers, data);
+                if (res.status === 429 || res.status === 403) {
+                    throw new Error("访问受限 (HTTP " + res.status + ")，请稍后重试");
+                }
                 if (res.status !== 200) { lastErr = "HTTP " + res.status; continue; }
                 return MyNows.parseEnvelope(res.body);
             } catch (e) {
                 lastErr = String(e && e.message ? e.message : e);
+                if (/^(访问受限|接口错误)/.test(lastErr)) throw e;
             }
         }
         throw new Error("cola漫画接口请求失败，请切换移动网络后重试: " + lastErr);
@@ -737,7 +760,9 @@ class MyNows extends ComicSource {
             title: String(raw.name || raw.title || ""),
             subTitle: typeof authors === "string" ? authors : "",
             cover: String(raw.coverUrl || ""),
-            tags: MyNows.splitSlash(raw.tags),
+            tags: MyNows.filterTags([...new Set([
+                ...MyNows.splitSlash(raw.tags), ...MyNows.splitSlash(raw.categores),
+            ])]),
             description: String(raw.description || ""),
         });
     }
@@ -767,6 +792,7 @@ class MyNows extends ComicSource {
                 authors: raw.authors,
                 coverUrl: raw.coverUrl,
                 tags: raw.tags,
+                categores: raw.categores,
                 description: raw.description,
             });
             if (c) comics.push(c);
@@ -789,8 +815,16 @@ class MyNows extends ComicSource {
                 type: "select",
                 default: g.fallback,
                 options: g.options.slice(),
-            })),
+            })).concat([{
+                label: "榜单", type: "select",
+                options: ["-不启用", ...MYNOS_RANK_GROUPS.flatMap(([label, rows]) =>
+                    rows.map(([id, name]) => id + "-" + label + "·" + name))],
+            }]),
             load: async (page, options, filters) => {
+                const rank = filters?.["榜单"] || options?.[5]
+                if (rank && MYNOS_RANK_GROUPS.some(g => g[1].some(r => r[0] === rank))) {
+                    return this.categoryComics.load("排行榜", "rank:" + rank, [], page)
+                }
                 // filters 由 VeneraX 按 label 传入；options 是同顺序的选中 key。
                 // 两种入参都接受，且每一项都按该组合法 key 白名单归一化。
                 const picked = MyNows.resolveFilters(MYNOS_FILTER_GROUPS, options, filters);
@@ -828,6 +862,17 @@ class MyNows extends ComicSource {
             const kind = cut >= 0 ? pre.slice(0, cut) : pre;
             const arg = cut >= 0 ? pre.slice(cut + 1) : "";
 
+            if (kind === "home" || kind === "group") {
+                if (!/^[a-z0-9]+$/i.test(arg)) throw new Error("栏目参数无效");
+                const d = await this.apiGet(`/api/content/item/${kind}/${arg}/${p}.bc`);
+                const seen = new Set(), its = [];
+                for (const row of (Array.isArray(d?.its) ? d.its : [])) {
+                    if (row?.type !== "comic" || !row.relationId || seen.has(row.relationId)) continue;
+                    seen.add(row.relationId);
+                    its.push({...row, id:row.relationId});
+                }
+                return this.pageResult({its, n:d?.n}, p);
+            }
             if (kind === "rank") {
                 const d = await this.apiGet(`/api/rank/items/${encodeURIComponent(arg)}.bc`);
                 return this.rankResult(d);
@@ -979,14 +1024,46 @@ class MyNows extends ComicSource {
             subTitle: String(base.authors || ""),
             cover: cover,
             description: description,
-            tags: tags,
+            tags: MyNows.detailTags(tags, "分类", "标签"),
             chapters: chapters,
             recommend: recommend,
             stars: (isFinite(score) && score > 0) ? score / 2 : null,
         });
     }
 
+    // Only metadata is reused. Image requests still get fresh headers.
+    _chapterRequests = new Map();
+    _recentChapters = new Map();
+
     async loadEp(comicId, epId) {
+        const id = JSON.stringify([String(comicId), String(epId)]);
+        const now = Date.now();
+        for (const [k, item] of this._recentChapters) {
+            if (item.until <= now) this._recentChapters.delete(k);
+        }
+        const cached = this._recentChapters.get(id);
+        if (cached) return { images: cached.images.slice() };
+        let request = this._chapterRequests.get(id);
+        if (!request) {
+            request = this.fetchChapterImages(epId).then(images => {
+                if (images.length > 0) {
+                    if (this._recentChapters.size >= 4) {
+                        this._recentChapters.delete(this._recentChapters.keys().next().value);
+                    }
+                    this._recentChapters.set(id, {images, until: Date.now() + 90000});
+                }
+                return images;
+            });
+            this._chapterRequests.set(id, request);
+        }
+        try {
+            return { images: (await request).slice() };
+        } finally {
+            if (this._chapterRequests.get(id) === request) this._chapterRequests.delete(id);
+        }
+    }
+
+    async fetchChapterImages(epId) {
         const d = await this.apiGet(`/api/comic/chapters/image/${String(epId)}.bc`);
         const base = String((d && d.imageBaseUrl) || "").replace(/\/+$/, "");
         const rawList = (d && Array.isArray(d.images)) ? d.images.slice() : [];
@@ -1001,7 +1078,7 @@ class MyNows extends ComicSource {
             this._imgKeys[url] = String(im.secretKey || "");
             images.push(url);
         }
-        return { images: images };
+        return images;
     }
 
     // QuickJS 回调与滚动共用主线程。多张图一起到达时，每次处理后
