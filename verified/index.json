@@ -302,5 +302,21 @@
     "key": "zaimanhua",
     "version": "1.0.9",
     "description": "再漫画。支持发现页分类、题材、受众、状态和字母筛选，人气榜支持 8 个分榜。支持列表标签屏蔽。"
+  },
+  {
+    "name": "NHentai",
+    "fileName": "nhentai.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/nhentai.js",
+    "key": "nhentai",
+    "version": "2.0.0",
+    "description": "无代理直连 nhentai.to 镜像静态 HTML 源；发现页、搜索支持最受欢迎/最受收藏/最新上传/相关度、语言、页数区间及排除标签；排行、语言、分类栏目独立筛选；串行限速与 429 重试，兼容新旧画廊页格式，支持标签屏蔽。"
+  },
+  {
+    "name": "Hitomi",
+    "fileName": "hitomi.js",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/hitomi.js",
+    "key": "hitomi",
+    "version": "1.0.1",
+    "description": "无代理直连 Hitomi 公开索引与画廊接口；发现页、搜索和分类页支持 7 种排序、26 种语言、7 种类型，支持标签/作者/社团/原作/角色/男女标签/类型/语言组合筛选与排除；提供详情、单话阅读、WebP 封面与原图线路。"
   }
 ]
