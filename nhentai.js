@@ -22,10 +22,10 @@ class NHentai extends ComicSource {
     // Venera 的 select 选项格式是 key-label，key 自身不能含连字符。
     // 镜像搜索页实际只接受下列四种排序，不支持今日/本周/本月热榜。
     static sorts = [
-        ["popular", "最受欢迎（全部）", "most-liked"],
-        ["favorites", "最受收藏", "most-favorited"],
+        ["relevance", "相关度", "relevance"],
         ["date", "最新上传", "newest"],
-        ["relevance", "关键词相关度", "relevance"],
+        ["favorites", "最多收藏", "most-favorited"],
+        ["popular", "最多点赞", "most-liked"],
     ]
 
     // 对应镜像搜索表单的 lang 参数。
@@ -54,7 +54,7 @@ class NHentai extends ComicSource {
 
     name = "NHentai"
     key = "nhentai"
-    version = "2.0.0"
+    version = "2.0.1"
     minAppVersion = "1.6.0"
     url = "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/nhentai.js"
     site = "https://nhentai.to"
@@ -65,7 +65,6 @@ class NHentai extends ComicSource {
     nextRequest = 0
     requestQueue = Promise.resolve()
     _galleries = new Map()
-    _tagRoutes = new Map()
 
     // 只保存正常打开详情时已有的题材。按源隔离，列表读取不联网、不补页。
     get tagIndex() {
@@ -114,7 +113,7 @@ class NHentai extends ComicSource {
 
     static sortValue(key) {
         const row = this.sorts.find(item => item[0] === key || item[2] === key || item[1] === key)
-        return row ? row[2] : "most-liked"
+        return row ? row[2] : "relevance"
     }
 
     static optionKey(rows, raw, fallback) {
@@ -129,7 +128,7 @@ class NHentai extends ComicSource {
 
     filters() {
         return [
-            { label: "排序", type: "select", options: NHentai.choices(NHentai.sorts), default: "popular" },
+            { label: "排序", type: "select", options: NHentai.choices(NHentai.sorts), default: "relevance" },
             { label: "语言", type: "select", options: ["all-全部", ...NHentai.choices(NHentai.languages)], default: "all" },
             { label: "最低页数（可留空）", type: "text", default: "" },
             { label: "最高页数（可留空）", type: "text", default: "" },
@@ -141,7 +140,7 @@ class NHentai extends ComicSource {
         const result = {}
         // 1.0.0 保存的是 10 项官方 API 筛选数组；按标签迁移排序和语言，丢弃镜像没有的旧高级字段。
         if (Array.isArray(options) && options.length === 10 && groups.length <= 5) {
-            result["排序"] = NHentai.optionKey(NHentai.sorts, options[0], "popular")
+            result["排序"] = NHentai.optionKey(NHentai.sorts, options[0], "relevance")
             result["语言"] = NHentai.optionKey(NHentai.languages, options[1], "all")
         } else {
             groups.forEach((group, i) => {
@@ -194,7 +193,7 @@ class NHentai extends ComicSource {
     categoryComics = {
         optionList: [
             {
-                label: "排序", type: "select", options: NHentai.choices(NHentai.sorts), default: "popular",
+                label: "排序", type: "select", options: NHentai.choices(NHentai.sorts), default: "relevance",
                 showWhen: NHentai.languages.map(row => row[1]),
             },
             {
@@ -239,7 +238,7 @@ class NHentai extends ComicSource {
 
     searchPath(keyword, page, f) {
         const text = String(keyword == null ? "" : keyword).trim()
-        const sort = NHentai.sortValue(NHentai.optionKey(NHentai.sorts, f["排序"], "popular"))
+        const sort = NHentai.sortValue(NHentai.optionKey(NHentai.sorts, f["排序"], "relevance"))
         const params = [
             "q=" + encodeURIComponent(text || "*"),
             "sort=" + encodeURIComponent(sort),
@@ -410,23 +409,9 @@ class NHentai extends ComicSource {
         return { comics, maxPage: Math.max(1, Math.floor(Number(maxPage) || 1)) }
     }
 
-    static browseTarget(keyword) {
-        const text = String(keyword == null ? "" : keyword).trim()
-        const match = text.match(/^(tag|artist|group|parody|character|category|language):(.+)$/i)
-        if (!match) return null
-        let value = match[2].trim().replace(/^["']|["']$/g, "")
-        if (!value) return null
-        if (!["category", "language"].includes(match[1].toLowerCase())) {
-            value = value.toLowerCase().replace(/\s+/g, "-")
-        }
-        return "/" + match[1].toLowerCase() + "/" + encodeURIComponent(value) + "/"
-    }
-
     async list(keyword, page, f) {
         page = Math.max(1, Math.floor(Number(page) || 1))
         f = f || {}
-        const exact = NHentai.browseTarget(keyword)
-        if (exact) return this.browse(exact, page)
         const html = await this.request(this.searchPath(keyword, page, f))
         return this.parseList(html, page)
     }
@@ -556,9 +541,6 @@ class NHentai extends ComicSource {
             if (!label || !name) continue
             if (!groups[label]) groups[label] = []
             if (!groups[label].includes(name)) groups[label].push(name)
-            if (item.url && /^\/(?:tag|artist|group|parody|character|category|language)\/[^/]+\/$/.test(item.url)) {
-                this._tagRoutes.set(item.type + "|" + name.toLowerCase(), item.url)
-            }
         }
         this.rememberTags(key, groups["标签"] || [])
         const authors = [...new Set([...(groups["社团"] || []), ...(groups["作者"] || [])])].join("、")
@@ -618,12 +600,7 @@ class NHentai extends ComicSource {
                     const known = NHentai.languages.find(r => r[1] === tag || r[0] === String(tag).toLowerCase())
                     if (known) return { action: "category", keyword: known[1], param: "language:" + known[0] }
                 }
-                const remembered = this._tagRoutes.get(type + "|" + String(tag).trim().toLowerCase())
-                const route = remembered && remembered.match(/^\/(?:tag|artist|group|parody|character|category|language)\/([^/]+)\/$/)
-                if (route && !["category", "language"].includes(type)) {
-                    return { action: "search", keyword: type + ":" + decodeURIComponent(route[1]) }
-                }
-                return { action: "search", keyword: type + ":" + NHentai.cleanValue(tag) }
+                return { action: "search", keyword: NHentai.cleanValue(tag) }
             }
             if (namespace === "排行") {
                 const row = NHentai.sorts.find(r => r[1] === tag)

@@ -89,13 +89,11 @@ class Hitomi extends ComicSource {
         ["角色", "character"],
         ["男性标签", "male"],
         ["女性标签", "female"],
-        ["类型关键字", "type"],
-        ["语言关键字", "language"],
     ]
 
     name = "Hitomi"
     key = "hitomi"
-    version = "1.0.1"
+    version = "1.0.3"
     minAppVersion = "1.6.0"
     url = "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/hitomi.js"
     site = "https://hitomi.la"
@@ -105,9 +103,11 @@ class Hitomi extends ComicSource {
     _galleries = new Map()
     _gg = null
     _ggAt = 0
+    _ggTask = null
     _indexVersion = null
     _indexVersionAt = 0
     _maxPages = new Map()
+    _randomSeeds = new Map()
 
     static choices(rows) {
         return rows.map(([key, label]) => key + "-" + label)
@@ -127,7 +127,11 @@ class Hitomi extends ComicSource {
         return [
             { label: "排序", type: "select", options: Hitomi.choices(Hitomi.sorts), default: "index" },
             { label: "语言", type: "select", options: Hitomi.choices(Hitomi.languages), default: "all" },
-            { label: "类型", type: "select", options: Hitomi.choices(Hitomi.types), default: "all" },
+            {
+                label: "类型", type: "multi-select",
+                options: Hitomi.types.filter(([key]) => key !== "all").map(([value, label]) => ({ value, label })),
+                default: Hitomi.types.filter(([key]) => key !== "all").map(([key]) => key),
+            },
             ...Hitomi.textFields.map(([label]) => ({ label, type: "text", default: "" })),
         ]
     }
@@ -215,12 +219,33 @@ class Hitomi extends ComicSource {
         return String(value == null ? "" : value).replace(/["\\]/g, "").trim()
     }
 
+    static selectedTypes(raw) {
+        let values = raw
+        if (values == null) values = []
+        if (typeof values === "string") {
+            const text = values.trim()
+            if (!text) values = []
+            else if (text.startsWith("[")) {
+                try { values = JSON.parse(text) } catch (_) { values = [] }
+            } else values = text.split(",")
+        }
+        if (!Array.isArray(values)) values = [values]
+        return Hitomi.types.filter(([key]) => key !== "all" && values.some(value => {
+            const token = String(value == null ? "" : value).trim()
+            return token === key || token === "type:" + key || token.startsWith(key + "-")
+        })).map(([key]) => key)
+    }
+
     buildTerms(keyword, f) {
         const terms = String(keyword == null ? "" : keyword).trim().toLowerCase().split(/\s+/).filter(Boolean)
         const sort = Hitomi.optionKey(Hitomi.sorts, f["排序"], "index")
         const language = Hitomi.optionKey(Hitomi.languages, f["语言"], "all")
-        const type = Hitomi.optionKey(Hitomi.types, f["类型"], "all")
-        if (type !== "all") terms.push("type:" + type)
+        const realTypes = Hitomi.types.filter(([key]) => key !== "all").map(([key]) => key)
+        const selectedTypes = Hitomi.selectedTypes(f["类型"])
+        if (selectedTypes.length > 0 && selectedTypes.length < realTypes.length) {
+            if (selectedTypes.length === 1) terms.push("type:" + selectedTypes[0])
+            else for (const type of realTypes) if (!selectedTypes.includes(type)) terms.push("-type:" + type)
+        }
         for (const [label, field] of Hitomi.textFields) {
             const raw = String(f[label] == null ? "" : f[label])
             for (let token of raw.split(/[,，]/)) {
@@ -231,10 +256,6 @@ class Hitomi extends ComicSource {
                 if (!value) continue
                 terms.push((negative ? "-" : "") + field + ":" + value)
             }
-        }
-        // 默认排序下，语言条件用索引词条；热门榜直接用对应语言的榜单文件。
-        if (language !== "all" && sort === "index" && !terms.some(t => t.startsWith("language:"))) {
-            terms.push("language:" + language)
         }
         const positive = []
         const negative = []
@@ -276,22 +297,22 @@ class Hitomi extends ComicSource {
         return new Promise(resolve => setTimeout(resolve, ms))
     }
 
-    headers(range) {
+    headers(range, shared = false) {
         const result = {
             Accept: "*/*",
             Referer: this.site + "/",
             "User-Agent": Hitomi.ua,
-            http_client: "dart:io",
         }
+        if (!shared) result.http_client = "dart:io"
         if (range) result.Range = "bytes=" + range[0] + "-" + range[1]
         return result
     }
 
-    async text(url, tries = 2) {
+    async text(url, tries = 2, shared = false) {
         let last
         for (let attempt = 0; attempt < tries; attempt++) {
             try {
-                const response = await Network.sendRequest("GET", url, this.headers(), null)
+                const response = await Network.sendRequest("GET", url, this.headers(null, shared), null)
                 if ((response.status === 429 || response.status >= 500) && attempt + 1 < tries) {
                     last = "Hitomi 请求失败（HTTP " + response.status + "）"
                     await this.sleep(500 * (attempt + 1))
@@ -446,6 +467,9 @@ class Hitomi extends ComicSource {
                 area = null
                 listLanguage = tag
                 tag = "index"
+            } else if (namespace === "type") {
+                // 语言由榜单/索引基础集合施加；类型始终取全语言集合，避开官网不存在的语言专属类型文件。
+                listLanguage = "all"
             }
             if (!tag || !listLanguage) return null
             const encodedTag = encodeURIComponent(tag)
@@ -534,7 +558,7 @@ class Hitomi extends ComicSource {
     }
 
     async searchIds(parsed) {
-        const sortedNeeded = parsed.positive.length === 0 || parsed.sort !== "index"
+        const sortedNeeded = parsed.positive.length === 0 || parsed.sort !== "index" || parsed.language !== "all"
         const sortedBytes = sortedNeeded ? await this.readAll(this.nozomiList(parsed.sort, parsed.language)) : null
         const positiveBytes = await Promise.all(parsed.positive.map(async term => {
             const descriptor = await this.resolveTerm(term, parsed.language)
@@ -578,7 +602,7 @@ class Hitomi extends ComicSource {
         }
         const ids = result.subarray(0, written)
         if (parsed.sort === "random") {
-            const seed = parsed.sort + "|" + parsed.language + "|" + parsed.positive.join("\u0001") + "|" + parsed.negative.join("\u0001")
+            const seed = parsed.seed || parsed.sort + "|" + parsed.language + "|" + parsed.positive.join("\u0001") + "|" + parsed.negative.join("\u0001")
             this.shuffle(ids, seed)
         }
         return ids
@@ -603,9 +627,19 @@ class Hitomi extends ComicSource {
     async list(keyword, page, f) {
         page = Math.max(1, Math.floor(Number(page) || 1))
         const parsed = this.buildTerms(keyword, f || {})
+        if (!this._gg || Date.now() - this._ggAt >= 60000) this.getGG().catch(() => {})
         const random = parsed.sort === "random"
+        if (random) {
+            const key = JSON.stringify([parsed.language, parsed.positive, parsed.negative])
+            if (page === 1 || !this._randomSeeds.has(key)) {
+                this._randomSeeds.set(key, String(Date.now()) + "|" + String(Math.random()))
+                while (this._randomSeeds.size > 16) this._randomSeeds.delete(this._randomSeeds.keys().next().value)
+            }
+            parsed.seed = this._randomSeeds.get(key)
+        }
         const single = !random && parsed.negative.length === 0 &&
-            (parsed.positive.length === 0 || (parsed.positive.length === 1 && parsed.sort === "index"))
+            (parsed.positive.length === 0 ||
+                (parsed.positive.length === 1 && parsed.sort === "index" && parsed.language === "all"))
         let ids
         let maxPage
         if (single) {
@@ -627,7 +661,7 @@ class Hitomi extends ComicSource {
             const start = (page - 1) * 25
             ids = start >= total ? [] : Array.from(result.subarray(start, Math.min(start + 25, total)))
         }
-        const comics = await this.mapLimit(ids, 6, async id => {
+        const comics = await this.mapLimit(ids, 12, async id => {
             try {
                 return await this.comicFromId(id)
             } catch (error) {
@@ -647,7 +681,7 @@ class Hitomi extends ComicSource {
     async getGallery(id) {
         const key = this.normalizeId(id)
         if (this._galleries.has(key)) return this._galleries.get(key)
-        const response = await this.text(this.ltn + "/galleries/" + key + ".js", 2)
+        const response = await this.text(this.ltn + "/galleries/" + key + ".js", 2, true)
         if (response.status === 404) throw this.httpError("Hitomi 作品不存在或已下架", 404)
         if (response.status !== 200) throw "Hitomi 详情请求失败（HTTP " + response.status + "）"
         const text = String(response.body == null ? "" : response.body)
@@ -668,25 +702,32 @@ class Hitomi extends ComicSource {
 
     async getGG() {
         if (this._gg && Date.now() - this._ggAt < 60000) return this._gg
-        const response = await this.text(this.ltn + "/gg.js", 2)
-        if (response.status !== 200) throw "Hitomi 图片配置请求失败（HTTP " + response.status + "）"
-        const text = String(response.body == null ? "" : response.body)
-        const defaultMatch = text.match(/var o = (\d)/)
-        const breakMatch = text.match(/o = (\d+); break;/)
-        const commonMatch = text.match(/b: '([^']+)'/)
-        if (!defaultMatch || !commonMatch) throw "Hitomi 图片配置格式异常"
-        const gg = {
-            defaultOffset: Number(defaultMatch[1]),
-            breakOffset: breakMatch ? Number(breakMatch[1]) : Number(defaultMatch[1]),
-            cases: new Set(),
-            commonId: commonMatch[1],
+        if (!this._ggTask) {
+            const pending = (async () => {
+                const response = await this.text(this.ltn + "/gg.js", 2, true)
+                if (response.status !== 200) throw "Hitomi 图片配置请求失败（HTTP " + response.status + "）"
+                const text = String(response.body == null ? "" : response.body)
+                const defaultMatch = text.match(/var o = (\d)/)
+                const breakMatch = text.match(/o = (\d+); break;/)
+                const commonMatch = text.match(/b: '([^']+)'/)
+                if (!defaultMatch || !commonMatch) throw "Hitomi 图片配置格式异常"
+                const gg = {
+                    defaultOffset: Number(defaultMatch[1]),
+                    breakOffset: breakMatch ? Number(breakMatch[1]) : Number(defaultMatch[1]),
+                    cases: new Set(),
+                    commonId: commonMatch[1],
+                }
+                const re = /case (\d+):/g
+                let match
+                while ((match = re.exec(text)) !== null) gg.cases.add(Number(match[1]))
+                this._gg = gg
+                this._ggAt = Date.now()
+                return gg
+            })()
+            this._ggTask = pending
+            pending.then(() => { if (this._ggTask === pending) this._ggTask = null }, () => { if (this._ggTask === pending) this._ggTask = null })
         }
-        const re = /case (\d+):/g
-        let match
-        while ((match = re.exec(text)) !== null) gg.cases.add(Number(match[1]))
-        this._gg = gg
-        this._ggAt = Date.now()
-        return gg
+        return this._ggTask
     }
 
     async imageUrl(hash, thumbnail) {
