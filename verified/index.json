@@ -268,8 +268,8 @@
     "fileName": "mynos.js",
     "url": "https://gh-proxy.com/https://raw.githubusercontent.com/saber1008611/venera-configs/main/verified/mynos.js",
     "key": "mynos",
-    "version": "1.1.0",
-    "description": "cola漫画（喵诺斯）。分类页增加官方首页 6 个动态频道和 4 个精选专题，点开才请求。支持书库筛选、更新流、16 个榜单、标签屏蔽和近期章节图片地址复用。"
+    "version": "1.1.3",
+    "description": "cola漫画（喵诺斯）。官方书库筛选、频道、专题与榜单；使用源内嵌客户端证书连接官方 mTLS 接口，需 VeneraX 4.43.9 或更新客户端。"
   },
   {
     "name": "巴卡漫画",
